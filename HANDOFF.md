@@ -113,7 +113,7 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 | `database/04_tests.sql` — integriteit | 23/23 PASS |
 | `database/03_queries.sql` — rapportqueries | 11/11 met verwacht resultaat |
 | `database/extra/rls_test_lokaal.sql` — isolatie lokaal | 18/18 PASS |
-| Logicatests TypeScript | 41/41 PASS |
+| Logicatests TypeScript | 45/45 PASS |
 | Responsief (Playwright, 9 pagina's × 6 breedtes) | 54/54 |
 | `tsc` + Tailwind-build | 0 fouten |
 | Echte app: registreren + inloggen + dashboard | OK (30 nov, 19:30) |
@@ -139,4 +139,4 @@ Zie `MASTERPROMPT_VOLGENDE_STAPPEN.md`.
 - **Responsief:** hamburgermenu tot 1024 px; homepage zonder zijwaartse scroll op smartphone.
 - **Database:** `01_schema.sql` (tabel 6), `02_seed.sql`, `05_beveiliging.sql`, nieuw `06_uitbreiding.sql` (al uitgevoerd in Supabase), tests T19–T23, ISO-14–18, query's Q10–Q11.
 - **Documentatie:** 5 PDF's + volledig dossier bijgewerkt (ERD met 6 tabellen, zelfde notatie als Roast & Co).
-
+- **Export naar Excel (CSV)** op de pagina Transacties: exporteert precies de gefilterde lijst; puntkomma-scheiding en komma-decimalen voor Belgische Excel; beveiligd tegen CSV-injectie (`src/lib/export.ts`, tests E01–E04).

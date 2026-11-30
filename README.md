@@ -157,7 +157,7 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 | `04_tests.sql` integriteit (NOT NULL, CHECK, UNIQUE, FK, IDENTITY, RESTRICT, SET NULL, NUMERIC) | 23/23 PASS | PostgreSQL 16, Linux-testserver |
 | `03_queries.sql` resultaten vs. verwachting | 11/11 juist | idem |
 | `extra/rls_test_lokaal.sql` gebruikersisolatie | 18/18 PASS | idem, met nagebootste Supabase Auth |
-| Logica (geld, BR-01/02/03, validatie) | 41/41 PASS | Node 22 |
+| Logica (geld, BR-01/02/03, validatie) | 45/45 PASS | Node 22 |
 | Responsief: 9 pagina's × 6 breedtes (360–1920 px), Playwright | 54/54 | Chromium |
 | Contactbericht live in Supabase: sturen 201, lezen 401, als ander 401 | geslaagd | echte Supabase |
 | TypeScript strict (tsc) + Tailwind CLI build | geslaagd, 0 fouten | Node 22 |
@@ -172,7 +172,8 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 ## Bekende beperkingen
 
 - Automatische "wachtwoord vergeten"-mail en e-mailverificatie: niet geactiveerd (gratis e-maildienst van Supabase is te beperkt). Hulp via de contactpagina.
-- Geen terugkerende transacties, jaaroverzicht of CSV-export; geen spambeveiliging op het contactformulier.
+- Geen terugkerende transacties, geen jaaroverzicht en geen import van bankbestanden; geen spambeveiliging op het contactformulier.
+- Export: de transactielijst (met de gekozen filters) kan als CSV-bestand voor Excel gedownload worden.
 - De melding "Met dit e-mailadres bestaat al een account" verraadt dat een adres geregistreerd is; aanvaard voor een schoolproject.
 - Categorieën zijn een vaste, gedeelde lijst van 14; gebruikers kunnen geen eigen categorieën maken.
 - Een account verwijderen kan niet zelf vanuit de app (ON DELETE RESTRICT beschermt de gegevens); aanvragen via de contactpagina.
