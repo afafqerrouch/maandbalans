@@ -83,7 +83,10 @@
               <button type="button" id="wis-filters" class="knop-secundair w-full">Wis filters</button>
             </div>
           </form>
-          <p id="lijst-samenvatting" class="mt-5 text-sm text-grijs" aria-live="polite"></p>
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <p id="lijst-samenvatting" class="text-sm text-grijs" aria-live="polite"></p>
+            <button type="button" id="exporteer" class="knop-secundair text-sm px-3 sm:ml-auto">Exporteer naar Excel (CSV)</button>
+          </div>
           <ul id="transactie-lijst" class="mt-2 divide-y divide-rand"></ul>
         </section>
       </div>

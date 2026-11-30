@@ -1,6 +1,7 @@
 // Transacties: toevoegen, raadplegen, wijzigen, verwijderen (CRUD),
 // zoeken en filteren, en BR-03 (controle bij invoer).
 import { vereisLogin } from '../lib/auth.js';
+import { downloadTekst, maakCsv } from '../lib/export.js';
 import { AppFout, haalBudgetten, haalCategorieen, haalRekeningen, haalTransacties, verwijderTransactie, voegTransactieToe, wijzigTransactie } from '../lib/data.js';
 import { controleerOverschrijding, typeVan } from '../lib/budgetregels.js';
 import { categorieOpties, legeStaat, transactieRij } from '../lib/componenten.js';
@@ -171,6 +172,17 @@ async function start() {
     zoek('annuleer-wijzigen').addEventListener('click', zetFormulierNieuw);
     filterForm.addEventListener('input', toonLijst);
     filterForm.addEventListener('submit', (e) => e.preventDefault());
+    // Exporteer precies wat nu in de lijst staat (zoekterm en filters tellen mee)
+    zoek('exporteer').addEventListener('click', () => {
+        const lijst = gefilterdeTransacties();
+        if (lijst.length === 0) {
+            toonMelding('Er zijn geen transacties om te exporteren. Pas je filters aan.', 'info');
+            return;
+        }
+        const maand = veld(filterForm, 'maand') || 'alle-maanden';
+        downloadTekst(`maandbalans-${maand}.csv`, maakCsv(lijst, categorieen, rekeningen));
+        toonMelding(`${lijst.length} ${lijst.length === 1 ? 'transactie' : 'transacties'} geëxporteerd.`, 'succes');
+    });
     zoek('wis-filters').addEventListener('click', () => {
         filterForm.reset(); // alle filters leeg, ook de maand = alle maanden
         toonLijst();
