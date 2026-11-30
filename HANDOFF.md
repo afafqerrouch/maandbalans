@@ -2,7 +2,7 @@
 
 Duo 3: Jens en Afaf · Syntra West, Full Stack Development
 Projectdagen 30 nov – 2 dec 2026 · Demo en mondelinge verdediging: **donderdag 3 december 2026**
-Laatste update: maandag 30 november 2026, 19:35
+Laatste update: maandag 30 november 2026, 22:00
 
 ---
 
@@ -10,9 +10,9 @@ Laatste update: maandag 30 november 2026, 19:35
 
 | Onderdeel | Status |
 | --- | --- |
-| Frontend (6 pagina's, HTML + TypeScript + Tailwind) | Klaar, werkt via Live Server |
+| Frontend (8 pagina's, HTML + TypeScript + Tailwind) | Klaar, werkt via Live Server en online |
 | Echte login (Supabase Auth) | Klaar, getest: registreren + inloggen + dashboard met echte data |
-| Online database (Supabase, 5 tabellen, RLS aan) | Klaar, scripts 01 + 05 uitgevoerd |
+| Online database (Supabase, 6 tabellen, RLS aan) | Klaar, scripts 01 + 05 + 06 uitgevoerd |
 | Lokale database (PostgreSQL 16, scripts 01–04) | Scripts klaar, nog te testen op beide pc's |
 | Isolatietest met 2 accounts in de echte app | **Nog te doen** |
 | GitHub + GitHub Pages (publieke URL) | **Nog te doen** |
@@ -42,7 +42,7 @@ Live Server toont enkel de **gebouwde** bestanden in `js/` en `css/`. Wie enkel 
 
 ## 4. Technologie
 
-- **HTML** — 6 pagina's: `index`, `login`, `registreren`, `dashboard`, `transacties`, `budgetten`
+- **HTML** — 8 pagina's: `index`, `login`, `registreren`, `contact` (publiek) en `dashboard`, `transacties`, `budgetten`, `rekeningen` (na login)
 - **TypeScript 7 (strict)** — `src/` wordt door `tsc` vertaald naar `js/`
 - **Tailwind CSS v4** — via `@tailwindcss/cli`, eigen kleuren in `src/style.css`
 - **supabase-js 2.120** — gebundeld in `js/vendor/supabase.js`, gekoppeld met een `importmap` in elke HTML-pagina
@@ -63,7 +63,7 @@ Live Server toont enkel de **gebouwde** bestanden in `js/` en `css/`. Wie enkel 
 | Minimum wachtwoordlengte | **8** (zelfde als onze eigen validatie) |
 | Uitgevoerde scripts | `database/01_schema.sql` en `database/05_beveiliging.sql` |
 
-Gecontroleerd: 5 tabellen met RLS aan, 1 policy per tabel, 7 categorieën.
+Gecontroleerd: 6 tabellen met RLS aan, 14 categorieën, contactbericht enkel INSERT (live getest: sturen 201, lezen 401).
 
 **Waarom is de publishable key geen probleem?** De sleutel staat in elke browser, dus iedereen kan hem zien. Wat iemand ermee mag doen, bepaalt de database zelf via Row Level Security: elke rij wordt gecontroleerd met `auth.uid()`, zodat je enkel je eigen rijen ziet en wijzigt.
 
@@ -110,10 +110,11 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 
 | Test | Resultaat |
 | --- | --- |
-| `database/04_tests.sql` — integriteit | 18/18 PASS |
-| `database/03_queries.sql` — rapportqueries | 9/9 met verwacht resultaat |
-| `database/extra/rls_test_lokaal.sql` — isolatie lokaal | 13/13 PASS |
-| Logicatests TypeScript | 33/33 PASS |
+| `database/04_tests.sql` — integriteit | 23/23 PASS |
+| `database/03_queries.sql` — rapportqueries | 11/11 met verwacht resultaat |
+| `database/extra/rls_test_lokaal.sql` — isolatie lokaal | 18/18 PASS |
+| Logicatests TypeScript | 41/41 PASS |
+| Responsief (Playwright, 9 pagina's × 6 breedtes) | 54/54 |
 | `tsc` + Tailwind-build | 0 fouten |
 | Echte app: registreren + inloggen + dashboard | OK (30 nov, 19:30) |
 
@@ -128,3 +129,14 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 ## 11. Volgende stappen
 
 Zie `MASTERPROMPT_VOLGENDE_STAPPEN.md`.
+
+## 12. Update 30/11 22:00 — uitbreiding voor echt gebruik
+
+- **Fout opgelost:** transacties worden per blok van 1000 opgehaald (Supabase geeft max. 1000 rijen per vraag). Getest met 2500 transacties.
+- **Nieuwe pagina Rekeningen** (`rekeningen.html`, `src/pagina/rekeningen.ts`): toevoegen, wijzigen, verwijderen, saldo per rekening. Verwijderen kan niet zolang er transacties op staan (ON DELETE RESTRICT).
+- **Nieuwe pagina Contact en hulp** (`contact.html`, `src/pagina/contact.ts`): bericht in de nieuwe tabel `contactbericht`. Iedereen mag sturen, niemand kan lezen via de app; berichten lezen in Supabase → Table Editor → contactbericht. FAQ voor wachtwoord vergeten en account wissen.
+- **7 extra categorieën** (14 in totaal) en knop **"Kopieer van vorige maand"** bij budgetten.
+- **Responsief:** hamburgermenu tot 1024 px; homepage zonder zijwaartse scroll op smartphone.
+- **Database:** `01_schema.sql` (tabel 6), `02_seed.sql`, `05_beveiliging.sql`, nieuw `06_uitbreiding.sql` (al uitgevoerd in Supabase), tests T19–T23, ISO-14–18, query's Q10–Q11.
+- **Documentatie:** 5 PDF's + volledig dossier bijgewerkt (ERD met 6 tabellen, zelfde notatie als Roast & Co).
+

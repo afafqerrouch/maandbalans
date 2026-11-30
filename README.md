@@ -13,11 +13,11 @@ Maandbalans is een webapplicatie waarmee iemand zijn inkomsten en uitgaven regis
 
 | Technologie | Waarvoor |
 | --- | --- |
-| HTML | Structuur van de 6 pagina's |
+| HTML | Structuur van de 8 pagina's |
 | Tailwind CSS v4 | Vormgeving, responsive lay-out (eigen kleuren in `src/style.css`) |
 | TypeScript | Alle logica: CRUD, validatie, zoeken, filteren, businessregels |
 | Live Server (VS Code) | De website lokaal openen |
-| PostgreSQL + SQL | Relationele database (5 tabellen, 3NV) |
+| PostgreSQL + SQL | Relationele database (6 tabellen, 3NV) |
 | Supabase | Online PostgreSQL + echte login (Supabase Auth) + Row Level Security |
 | Git + GitHub | Versiebeheer, samenwerking, publicatie via GitHub Pages |
 
@@ -37,7 +37,8 @@ Lokale PostgreSQL (zelfde scripts 01-04)    -> afzonderlijke demo met psql/pgAdm
 
 ```
 index.html, login.html, registreren.html          publieke pagina's
-dashboard.html, transacties.html, budgetten.html  beschermde pagina's (login nodig)
+contact.html                                      contact en hulp (met en zonder login)
+dashboard.html, transacties.html, budgetten.html, rekeningen.html  beschermde pagina's (login nodig)
 src/                      BRONCODE (hier werk je in)
   config.ts               Supabase-URL en publishable key
   style.css               Tailwind + designsysteem (kleuren, knoppen, kaarten)
@@ -57,11 +58,12 @@ css/style.css             GEGENEREERD uit src/style.css door "npm run build"
 fonts/                    lettertype Anton (OFL-licentie)
 img/logo.svg, img/favicon.svg   eigen logo
 database/
-  01_schema.sql           5 tabellen, sleutels, integriteitsregels
+  01_schema.sql           6 tabellen, sleutels, integriteitsregels
   02_seed.sql             fictieve testgegevens (lokaal)
   03_queries.sql          9 demonstratiequery's
   04_tests.sql            18 integriteitstests (PASS/FAIL)
   05_beveiliging.sql      ENKEL Supabase: categorieën, koppeling met auth, RLS
+  06_uitbreiding.sql      ENKEL een bestaand Supabase-project: extra categorieën + tabel contactbericht
   extra/rls_test_lokaal.sql  13 tests: kan gebruiker A de gegevens van B zien?
 ```
 
@@ -102,7 +104,7 @@ psql -U postgres -d budgetplanner -f 04_tests.sql
 psql -U postgres -d budgetplanner -f 03_queries.sql
 ```
 
-Verwacht: `04_tests.sql` toont 18 keer `PASS`. `03_queries.sql` toont 9 resultaten; het verwachte resultaat staat telkens als commentaar onder de query.
+Verwacht: `04_tests.sql` toont 23 keer `PASS`. `03_queries.sql` toont 11 resultaten; het verwachte resultaat staat telkens als commentaar onder de query.
 
 **Beveiliging lokaal testen (aparte database):**
 
@@ -112,14 +114,15 @@ psql -U postgres -d budgetplanner_rls -f 01_schema.sql
 psql -U postgres -d budgetplanner_rls -f extra/rls_test_lokaal.sql
 ```
 
-Verwacht: 13 keer `PASS` (ISO-01 tot ISO-13).
+Verwacht: 18 keer `PASS` (ISO-01 tot ISO-18).
 
 ### Stap 2 — Supabase-project (één keer, door één van ons)
 
 1. Maak een gratis account en een nieuw project op supabase.com (regio: Europa). Bewaar het databasewachtwoord in een wachtwoordbeheerder, **niet** in dit project.
 2. **SQL Editor** → plak en voer uit: eerst `database/01_schema.sql`, daarna `database/05_beveiliging.sql`.
 3. **Authentication → Sign In / Providers → Email**: zet *Confirm email* **uit** (de gratis e-maildienst stuurt enkel naar teamleden, 2 mails per uur). Zet de minimale wachtwoordlengte op **8**.
-4. Controleer in **Table Editor** dat bij alle 5 tabellen "RLS enabled" staat.
+4. Controleer in **Table Editor** dat bij alle 6 tabellen "RLS enabled" staat.
+   (Bestond het project al vóór 30/11/2026 22:00? Voer dan ook `database/06_uitbreiding.sql` uit.)
 5. **Project Settings → API Keys**: kopieer de **Project URL** en de **publishable key** (`sb_publishable_...`).
 
 ### Stap 3 — Supabase koppelen
@@ -130,9 +133,10 @@ Open daarna `index.html` met Live Server en registreer twee testaccounts (bv. `l
 
 ### Stap 4 — Publiceren op GitHub Pages
 
-1. Maak een **publieke** repository op GitHub en push dit project (de mappen `js/` en `css/` gaan mee; `node_modules` niet).
-2. GitHub → **Settings → Pages** → Source: **Deploy from a branch** → branch `main`, map `/ (root)`.
-3. Na een minuut staat de site op de URL die bij **Settings → Pages** verschijnt.
+1. Repository: https://github.com/afafqerrouch/maandbalans (publiek). De mappen `js/` en `css/` gaan mee; `node_modules` niet.
+2. GitHub → **Settings → Pages** → Source: **GitHub Actions**. De workflow `.github/workflows/deploy.yml` publiceert elke push naar `main`.
+3. Supabase → Authentication → URL Configuration → Site URL: `https://afafqerrouch.github.io/maandbalans/`.
+4. Live: https://afafqerrouch.github.io/maandbalans/
 
 ---
 
@@ -150,10 +154,12 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 
 | Testreeks | Resultaat | Waar uitgevoerd |
 | --- | --- | --- |
-| `04_tests.sql` integriteit (NOT NULL, CHECK, UNIQUE, FK, IDENTITY, RESTRICT, NUMERIC) | 18/18 PASS | PostgreSQL 16, Linux-testserver |
-| `03_queries.sql` resultaten vs. verwachting | 9/9 juist | idem |
-| `extra/rls_test_lokaal.sql` gebruikersisolatie | 13/13 PASS | idem, met nagebootste Supabase Auth |
-| Logica (geld, BR-01/02/03, validatie) | 33/33 PASS | Node 22 |
+| `04_tests.sql` integriteit (NOT NULL, CHECK, UNIQUE, FK, IDENTITY, RESTRICT, SET NULL, NUMERIC) | 23/23 PASS | PostgreSQL 16, Linux-testserver |
+| `03_queries.sql` resultaten vs. verwachting | 11/11 juist | idem |
+| `extra/rls_test_lokaal.sql` gebruikersisolatie | 18/18 PASS | idem, met nagebootste Supabase Auth |
+| Logica (geld, BR-01/02/03, validatie) | 41/41 PASS | Node 22 |
+| Responsief: 9 pagina's × 6 breedtes (360–1920 px), Playwright | 54/54 | Chromium |
+| Contactbericht live in Supabase: sturen 201, lezen 401, als ander 401 | geslaagd | echte Supabase |
 | TypeScript strict (tsc) + Tailwind CLI build | geslaagd, 0 fouten | Node 22 |
 | Schermen desktop/tablet/smartphone, geserveerd als gewone bestanden (zoals Live Server) | bekeken, 0 consolefouten | Chromium, met testgegevens |
 
@@ -165,10 +171,11 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 
 ## Bekende beperkingen
 
-- Wachtwoord vergeten / e-mailverificatie: niet geactiveerd (gratis e-maildienst van Supabase is te beperkt).
+- Automatische "wachtwoord vergeten"-mail en e-mailverificatie: niet geactiveerd (gratis e-maildienst van Supabase is te beperkt). Hulp via de contactpagina.
+- Geen terugkerende transacties, jaaroverzicht of CSV-export; geen spambeveiliging op het contactformulier.
 - De melding "Met dit e-mailadres bestaat al een account" verraadt dat een adres geregistreerd is; aanvaard voor een schoolproject.
-- Categorieën zijn een vaste, gedeelde lijst; gebruikers kunnen geen eigen categorieën maken.
-- Een account verwijderen kan niet vanuit de app (ON DELETE RESTRICT beschermt de gegevens).
+- Categorieën zijn een vaste, gedeelde lijst van 14; gebruikers kunnen geen eigen categorieën maken.
+- Een account verwijderen kan niet zelf vanuit de app (ON DELETE RESTRICT beschermt de gegevens); aanvragen via de contactpagina.
 - Supabase Free pauzeert een project na 7 dagen zonder activiteit.
 - Bedragen met meer dan 2 decimalen weigert het formulier; de database zelf zou ze stilzwijgend afronden.
 
