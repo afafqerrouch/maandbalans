@@ -1,0 +1,17 @@
+{
+  "name": "maandbalans",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && tailwindcss -i src/style.css -o css/style.css --minify",
+    "watch:ts": "tsc --watch",
+    "watch:css": "tailwindcss -i src/style.css -o css/style.css --watch"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2"
+  }
+}

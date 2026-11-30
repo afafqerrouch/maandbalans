@@ -1,0 +1,86 @@
+// Formuliervalidatie (PDF §5: "correcte formuliervalidatie").
+// Dit is enkel voor GEBRUIKSGEMAK: de database controleert alles opnieuw
+// (NOT NULL, CHECK, FOREIGN KEY, RLS). Frontendvalidatie is geen beveiliging.
+import { isGeldigeDatum, tekstNaarCenten } from './geld.js';
+function bedragFout(tekst) {
+    if (tekst.trim() === '')
+        return 'Vul een bedrag in.';
+    const centen = tekstNaarCenten(tekst);
+    if (centen === null)
+        return 'Gebruik een bedrag zoals 12,50 (maximaal 2 cijfers na de komma).';
+    if (centen <= 0)
+        return 'Het bedrag moet groter zijn dan 0.';
+    return undefined;
+}
+export function valideerTransactie(velden, categorieen, rekeningen) {
+    const fouten = {};
+    const omschrijving = velden.omschrijving.trim();
+    if (!isGeldigeDatum(velden.datum))
+        fouten.datum = 'Kies een geldige datum.';
+    if (omschrijving === '')
+        fouten.omschrijving = 'Vul een omschrijving in.';
+    else if (omschrijving.length > 100)
+        fouten.omschrijving = 'Maximaal 100 tekens.';
+    const bedrag = bedragFout(velden.bedrag);
+    if (bedrag)
+        fouten.bedrag = bedrag;
+    if (!categorieen.some((c) => c.categorie_code === velden.categorie))
+        fouten.categorie = 'Kies een categorie.';
+    const rekeningId = Number(velden.rekening);
+    if (!rekeningen.some((r) => r.rekening_id === rekeningId))
+        fouten.rekening = 'Kies een rekening.';
+    if (Object.keys(fouten).length > 0)
+        return { fouten };
+    return {
+        fouten,
+        waarde: {
+            datum: velden.datum,
+            omschrijving,
+            bedragCenten: tekstNaarCenten(velden.bedrag),
+            categorie_code: velden.categorie,
+            rekening_id: rekeningId,
+        },
+    };
+}
+export function valideerBudget(velden, categorieen) {
+    const fouten = {};
+    const categorie = categorieen.find((c) => c.categorie_code === velden.categorie);
+    if (!categorie)
+        fouten.categorie = 'Kies een categorie.';
+    else if (categorie.type !== 'uitgave')
+        fouten.categorie = 'Een budget kan enkel voor een uitgave.';
+    if (!/^\d{4}-\d{2}$/.test(velden.maand))
+        fouten.maand = 'Kies een maand.';
+    const bedrag = bedragFout(velden.bedrag);
+    if (bedrag)
+        fouten.bedrag = bedrag;
+    if (Object.keys(fouten).length > 0)
+        return { fouten };
+    return {
+        fouten,
+        waarde: {
+            categorie_code: velden.categorie,
+            maand: `${velden.maand}-01`,
+            budgetCenten: tekstNaarCenten(velden.bedrag),
+        },
+    };
+}
+export function valideerRegistratie(velden) {
+    const fouten = {};
+    if (velden.voornaam.trim() === '')
+        fouten.voornaam = 'Vul je voornaam in.';
+    else if (velden.voornaam.trim().length > 50)
+        fouten.voornaam = 'Maximaal 50 tekens.';
+    if (velden.achternaam.trim() === '')
+        fouten.achternaam = 'Vul je achternaam in.';
+    else if (velden.achternaam.trim().length > 50)
+        fouten.achternaam = 'Maximaal 50 tekens.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(velden.email.trim()))
+        fouten.email = 'Vul een geldig e-mailadres in.';
+    if (velden.wachtwoord.length < 8 || !/[A-Za-z]/.test(velden.wachtwoord) || !/\d/.test(velden.wachtwoord)) {
+        fouten.wachtwoord = 'Minstens 8 tekens, met minstens 1 letter en 1 cijfer.';
+    }
+    if (velden.herhaal !== velden.wachtwoord)
+        fouten.herhaal = 'De wachtwoorden zijn niet gelijk.';
+    return fouten;
+}

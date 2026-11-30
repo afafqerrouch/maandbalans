@@ -1,0 +1,73 @@
+// Bedragen en datums.
+//
+// Waarom centen? In JavaScript is 0.1 + 0.2 = 0.30000000000000004.
+// Met gehele getallen (centen) is 10 + 20 altijd exact 30.
+const euroFormaat = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' });
+const maandFormaat = new Intl.DateTimeFormat('nl-BE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const datumFormaat = new Intl.DateTimeFormat('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+export const MAX_CENTEN = 9_999_999_999; // NUMERIC(10,2): hoogstens 99.999.999,99
+// "12,50" of "12.50" -> 1250. Ongeldige tekst -> null.
+// Maximaal 2 cijfers na de komma (de database zou meer cijfers stilletjes afronden).
+export function tekstNaarCenten(tekst) {
+    const schoon = tekst.trim();
+    if (!/^\d{1,8}([.,]\d{1,2})?$/.test(schoon)) {
+        return null;
+    }
+    const [euro, decimalen = ''] = schoon.split(/[.,]/);
+    return Number(euro) * 100 + Number(decimalen.padEnd(2, '0'));
+}
+// Waarde uit de database (bv. 64.35 of "64.35") -> 6435
+export function databaseNaarCenten(waarde) {
+    return Math.round(Number(waarde) * 100);
+}
+// 6435 -> "64.35" (tekst, zodat er geen afrondingsfout in kan sluipen)
+export function centenNaarDatabase(centen) {
+    const euro = Math.floor(centen / 100);
+    const rest = String(centen % 100).padStart(2, '0');
+    return `${euro}.${rest}`;
+}
+// 6435 -> "€ 64,35"
+export function toonEuro(centen) {
+    return euroFormaat.format(centen / 100);
+}
+// 6435 -> "64,35" (om in een invoerveld te zetten)
+export function centenNaarInvoer(centen) {
+    return centenNaarDatabase(centen).replace('.', ',');
+}
+// ---------- Datums -------------------------------------------------------
+// Vandaag als 'JJJJ-MM-DD' (lokale tijd)
+export function vandaag() {
+    const nu = new Date();
+    const maand = String(nu.getMonth() + 1).padStart(2, '0');
+    const dag = String(nu.getDate()).padStart(2, '0');
+    return `${nu.getFullYear()}-${maand}-${dag}`;
+}
+// Huidige maand als 'JJJJ-MM' (formaat van <input type="month">)
+export function huidigeMaand() {
+    return vandaag().slice(0, 7);
+}
+// '2026-11' -> '2026-11-01'
+export function eersteDag(maand) {
+    return `${maand}-01`;
+}
+// '2026-11' -> '2026-12-01' ; '2026-12' -> '2027-01-01'
+export function eersteDagVolgendeMaand(maand) {
+    const [jaar, nummer] = maand.split('-').map(Number);
+    return nummer === 12 ? `${jaar + 1}-01-01` : `${jaar}-${String(nummer + 1).padStart(2, '0')}-01`;
+}
+// '2026-11' of '2026-11-01' -> 'november 2026'
+export function toonMaand(maand) {
+    return maandFormaat.format(new Date(`${maand.slice(0, 7)}-01T00:00:00Z`));
+}
+// '2026-11-08' -> '08/11/2026'
+export function toonDatum(datum) {
+    return datumFormaat.format(new Date(`${datum}T00:00:00Z`));
+}
+// Is dit een echte datum? ('2026-02-30' bestaat niet)
+export function isGeldigeDatum(datum) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) {
+        return false;
+    }
+    const d = new Date(`${datum}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === datum;
+}

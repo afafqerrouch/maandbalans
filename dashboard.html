@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="nl-BE">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="img/favicon.svg" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="importmap">
+      { "imports": { "@supabase/supabase-js": "./js/vendor/supabase.js" } }
+    </script>
+    <title>Dashboard — Maandbalans</title>
+    <script type="module" src="js/pagina/dashboard.js"></script>
+  </head>
+  <body>
+    <header id="kop" class="border-b border-rand">
+      <div class="mx-auto max-w-6xl px-4 py-4 h-[69px]"></div>
+    </header>
+    <main class="mx-auto max-w-6xl px-4 py-8">
+      <div class="flex flex-wrap items-end gap-4">
+        <div>
+          <h1 class="titel">Dashboard</h1>
+          <p class="mt-1 text-grijs">Je maand in één oogopslag: <span id="maand-naam" class="text-wit"></span></p>
+        </div>
+        <div class="ml-auto flex flex-wrap items-end gap-3">
+          <div>
+            <label for="maand" class="label">Maand</label>
+            <input id="maand" type="month" class="invoer" />
+          </div>
+          <a href="transacties.html" class="knop">+ Transactie</a>
+        </div>
+      </div>
+
+      <section class="mt-8 grid gap-4 sm:grid-cols-3" aria-label="Totalen van de maand">
+        <article class="kaart">
+          <h2 class="text-sm uppercase tracking-widest text-grijs">Inkomsten</h2>
+          <p id="kaart-inkomsten" class="mt-2 font-display text-4xl tabular-nums text-goed">–</p>
+          <div class="mt-4 h-0.5 bg-goed/40"></div>
+        </article>
+        <article class="kaart">
+          <h2 class="text-sm uppercase tracking-widest text-grijs">Uitgaven</h2>
+          <p id="kaart-uitgaven" class="mt-2 font-display text-4xl tabular-nums">–</p>
+          <div class="mt-4 h-0.5 bg-rand"></div>
+        </article>
+        <article class="kaart">
+          <h2 class="text-sm uppercase tracking-widest text-grijs">Saldo</h2>
+          <p id="kaart-saldo" class="mt-2 font-display text-4xl tabular-nums text-accent">–</p>
+          <div class="mt-4 h-0.5 bg-accent"></div>
+          <p id="saldo-waarschuwing" class="mt-3 hidden text-sm text-fout" role="status">Je gaf deze maand meer uit dan je verdiende.</p>
+        </article>
+      </section>
+
+      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <section class="kaart" aria-labelledby="budget-titel">
+          <div class="flex items-center gap-3">
+            <h2 id="budget-titel" class="font-display text-2xl uppercase">Budgetten</h2>
+            <a href="budgetten.html" class="ml-auto text-sm text-accent hover:underline">Beheren</a>
+          </div>
+          <ul id="budget-lijst" class="mt-5 space-y-6"></ul>
+        </section>
+        <section class="kaart" aria-labelledby="categorie-titel">
+          <h2 id="categorie-titel" class="font-display text-2xl uppercase">Uitgaven per categorie</h2>
+          <ul id="categorie-lijst" class="mt-5 space-y-4"></ul>
+        </section>
+      </div>
+
+      <section class="kaart mt-6" aria-labelledby="recent-titel">
+        <div class="flex items-center gap-3">
+          <h2 id="recent-titel" class="font-display text-2xl uppercase">Laatste transacties</h2>
+          <a href="transacties.html" class="ml-auto text-sm text-accent hover:underline">Alle transacties</a>
+        </div>
+        <ul id="recent-lijst" class="mt-2 divide-y divide-rand"></ul>
+      </section>
+    </main>
+  </body>
+</html>

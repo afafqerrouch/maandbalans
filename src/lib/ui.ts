@@ -1,0 +1,202 @@
+// Herbruikbare stukjes gebruikersinterface.
+//
+// Veiligheid (XSS): we zetten tekst van gebruikers ALTIJD met textContent
+// in de pagina, nooit met innerHTML. Zo wordt "<script>" gewoon als tekst
+// getoond en nooit uitgevoerd.
+
+import { isGeconfigureerd } from './supabase.ts';
+import { uitloggen } from './auth.ts';
+import type { Gebruiker } from './types.ts';
+
+// ---------- Elementen maken ----------------------------------------------------
+
+interface ElOpties {
+  klasse?: string;
+  tekst?: string;
+  attrs?: Record<string, string>;
+}
+
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  opties: ElOpties = {},
+  kinderen: (Node | string)[] = [],
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (opties.klasse) element.className = opties.klasse;
+  if (opties.tekst !== undefined) element.textContent = opties.tekst;
+  for (const [naam, waarde] of Object.entries(opties.attrs ?? {})) element.setAttribute(naam, waarde);
+  element.append(...kinderen);
+  return element;
+}
+
+// Element opzoeken via id; geeft een duidelijke fout als het in de HTML ontbreekt
+export function zoek<T extends HTMLElement = HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Element #${id} ontbreekt in de HTML`);
+  return element as T;
+}
+
+// ---------- Meldingen (succes / fout) ------------------------------------------
+
+export function toonMelding(tekst: string, soort: 'succes' | 'fout' | 'info' = 'info'): void {
+  let zone = document.getElementById('meldingen');
+  if (!zone) {
+    zone = el('div', {
+      klasse: 'fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 sm:w-96',
+      attrs: { id: 'meldingen', 'aria-live': 'polite' },
+    });
+    document.body.append(zone);
+  }
+  const kleur = { succes: 'border-goed', fout: 'border-fout', info: 'border-accent' }[soort];
+  const melding = el('div', {
+    klasse: `rounded-xl border-l-4 ${kleur} bg-kaart px-4 py-3 text-sm shadow-lg ring-1 ring-rand`,
+    tekst,
+    attrs: { role: soort === 'fout' ? 'alert' : 'status' },
+  });
+  zone.append(melding);
+  setTimeout(() => melding.remove(), soort === 'fout' ? 7000 : 4000);
+}
+
+// ---------- Veldfouten in formulieren --------------------------------------------
+
+export function toonVeldFouten(formulier: HTMLFormElement, fouten: Record<string, string>): void {
+  wisVeldFouten(formulier);
+  let eerste: HTMLElement | null = null;
+  for (const [veld, boodschap] of Object.entries(fouten)) {
+    const invoer = formulier.elements.namedItem(veld);
+    if (!(invoer instanceof HTMLElement)) continue;
+    invoer.setAttribute('aria-invalid', 'true');
+    const foutId = `${formulier.id}-${veld}-fout`;
+    invoer.setAttribute('aria-describedby', foutId);
+    invoer.insertAdjacentElement('afterend', el('p', { klasse: 'veld-fout', tekst: boodschap, attrs: { id: foutId } }));
+    eerste ??= invoer;
+  }
+  eerste?.focus();
+}
+
+export function wisVeldFouten(formulier: HTMLFormElement): void {
+  formulier.querySelectorAll('.veld-fout').forEach((p) => p.remove());
+  formulier.querySelectorAll('[aria-invalid]').forEach((v) => v.removeAttribute('aria-invalid'));
+}
+
+// Waarde van een formulierveld als tekst
+export function veld(formulier: HTMLFormElement, naam: string): string {
+  const invoer = formulier.elements.namedItem(naam);
+  return invoer instanceof HTMLInputElement || invoer instanceof HTMLSelectElement ? invoer.value : '';
+}
+
+// Knop tijdelijk uitschakelen tijdens het opslaan (geen dubbele registraties)
+export async function metBezigeKnop(knop: HTMLButtonElement, actie: () => Promise<void>): Promise<void> {
+  const tekst = knop.textContent;
+  knop.disabled = true;
+  knop.textContent = 'Even geduld…';
+  try {
+    await actie();
+  } finally {
+    knop.disabled = false;
+    knop.textContent = tekst;
+  }
+}
+
+// ---------- Bevestigingsvenster (bv. voor verwijderen) ---------------------------
+
+export function bevestig(titel: string, tekst: string, knopTekst: string): Promise<boolean> {
+  return new Promise((klaar) => {
+    const ja = el('button', { klasse: 'knop', tekst: knopTekst, attrs: { value: 'ja' } });
+    const nee = el('button', { klasse: 'knop-secundair', tekst: 'Annuleren', attrs: { value: 'nee' } });
+    const venster = el('dialog', { klasse: 'venster', attrs: { 'aria-labelledby': 'venster-titel' } }, [
+      el('form', { attrs: { method: 'dialog' }, klasse: 'space-y-4' }, [
+        el('h2', { klasse: 'font-display text-2xl uppercase', tekst: titel, attrs: { id: 'venster-titel' } }),
+        el('p', { klasse: 'text-grijs', tekst }),
+        el('div', { klasse: 'flex justify-end gap-3' }, [nee, ja]),
+      ]),
+    ]);
+    venster.addEventListener('close', () => {
+      klaar(venster.returnValue === 'ja');
+      venster.remove();
+    });
+    document.body.append(venster);
+    venster.showModal();
+    nee.focus();
+  });
+}
+
+// ---------- Kop van de beschermde pagina's -----------------------------------------
+
+type Pagina = 'dashboard' | 'transacties' | 'budgetten';
+
+export function toonKop(actief: Pagina, profiel: Gebruiker): void {
+  const links: [Pagina, string][] = [
+    ['dashboard', 'Dashboard'],
+    ['transacties', 'Transacties'],
+    ['budgetten', 'Budgetten'],
+  ];
+
+  const nav = el(
+    'nav',
+    { klasse: 'hidden md:flex flex-col md:flex-row gap-1 md:items-center', attrs: { id: 'hoofdmenu', 'aria-label': 'Hoofdmenu' } },
+    links.map(([pagina, label]) =>
+      el('a', {
+        klasse: `nav-link ${pagina === actief ? 'nav-link-actief' : ''}`,
+        tekst: label,
+        attrs: { href: `${pagina}.html`, ...(pagina === actief ? { 'aria-current': 'page' } : {}) },
+      }),
+    ),
+  );
+
+  const uitlogKnop = el('button', { klasse: 'knop-secundair text-sm px-3', tekst: 'Uitloggen' });
+  uitlogKnop.addEventListener('click', () => void uitloggen());
+
+  const menuKnop = el('button', {
+    klasse: 'md:hidden knop-secundair text-sm px-3',
+    tekst: 'Menu',
+    attrs: { 'aria-expanded': 'false', 'aria-controls': 'hoofdmenu' },
+  });
+  menuKnop.addEventListener('click', () => {
+    const open = nav.classList.toggle('hidden');
+    menuKnop.setAttribute('aria-expanded', String(!open));
+    menuKnop.textContent = open ? 'Menu' : 'Sluiten';
+  });
+
+  const kop = zoek('kop');
+  kop.replaceChildren(
+    // Volgorde op desktop: logo - menu - account. Op smartphone schuift het menu onderaan (order-last).
+    el('div', { klasse: 'mx-auto max-w-6xl px-4 py-4 flex flex-wrap items-center gap-x-4 gap-y-3' }, [
+      logo('dashboard.html'),
+      el('div', { klasse: 'order-last basis-full md:order-none md:basis-auto md:ml-6' }, [nav]),
+      el('div', { klasse: 'ml-auto flex items-center gap-2' }, [
+        el('span', { klasse: 'hidden sm:inline text-sm text-grijs mr-1', tekst: `Hallo, ${profiel.voornaam}` }),
+        menuKnop,
+        uitlogKnop,
+      ]),
+    ]),
+  );
+}
+
+export function logo(href: string): HTMLAnchorElement {
+  return el('a', { klasse: 'flex items-center gap-3 shrink-0', attrs: { href, 'aria-label': 'Maandbalans — startpagina' } }, [
+    el('img', { klasse: 'h-8 w-8 sm:h-9 sm:w-9', attrs: { src: 'img/logo.svg', alt: '', width: '36', height: '36' } }),
+    el('span', { klasse: 'font-display text-xl sm:text-2xl tracking-wide uppercase', tekst: 'Maandbalans' }),
+  ]);
+}
+
+// ---------- Supabase nog niet ingesteld -------------------------------------------
+
+// Geeft true als de app kan starten; anders toont ze uitleg en geeft ze false.
+export function controleerConfiguratie(): boolean {
+  if (isGeconfigureerd) return true;
+  const hoofd = document.querySelector('main') ?? document.body;
+  hoofd.replaceChildren(
+    el('section', { klasse: 'kaart max-w-xl mx-auto mt-16 space-y-3' }, [
+      el('h1', { klasse: 'font-display text-3xl uppercase', tekst: 'Supabase is nog niet ingesteld' }),
+      el('p', { klasse: 'text-grijs', tekst: 'Vul in src/config.ts de URL en de publishable key van jullie Supabase-project in en voer "npm run build" uit (of kopieer ze rechtstreeks in js/config.js). Zie README.md.' }),
+    ]),
+  );
+  return false;
+}
+
+// Fout bij het laden van een pagina: toon ze in de pagina zelf
+export function toonLaadFout(fout: unknown): void {
+  const boodschap = fout instanceof Error ? fout.message : 'Er ging iets mis.';
+  toonMelding(boodschap, 'fout');
+}

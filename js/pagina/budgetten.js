@@ -1,0 +1,126 @@
+// Budgetten: per maand een budget per uitgavecategorie (CRUD) met BR-01.
+import { vereisLogin } from '../lib/auth.js';
+import { AppFout, haalBudgetten, haalCategorieen, haalTransacties, verwijderBudget, voegBudgetToe, wijzigBudget } from '../lib/data.js';
+import { budgetStatus, verbruikVoorCategorie } from '../lib/budgetregels.js';
+import { budgetBlok, categorieOpties, legeStaat } from '../lib/componenten.js';
+import { centenNaarInvoer, eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand } from '../lib/geld.js';
+import { valideerBudget } from '../lib/validatie.js';
+import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, toonLaadFout, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.js';
+let gebruikerId = '';
+let categorieen = [];
+let teWijzigenId = null;
+const formulier = zoek('budget-form');
+const maandVeld = zoek('maand');
+const naamVan = (code) => categorieen.find((c) => c.categorie_code === code)?.categorienaam ?? code;
+async function toonBudgetten() {
+    const maand = maandVeld.value;
+    zoek('maand-naam').textContent = toonMaand(maand);
+    const [budgetten, transacties] = await Promise.all([
+        haalBudgetten(eersteDag(maand)),
+        haalTransacties(eersteDag(maand), eersteDagVolgendeMaand(maand)),
+    ]);
+    const lijst = zoek('budget-lijst');
+    if (budgetten.length === 0) {
+        lijst.replaceChildren(legeStaat('Nog geen budgetten', `Stel links een budget in voor ${toonMaand(maand)}.`));
+        return;
+    }
+    lijst.replaceChildren(...budgetten
+        .sort((a, b) => naamVan(a.categorie_code).localeCompare(naamVan(b.categorie_code)))
+        .map((b) => {
+        const wijzig = el('button', { klasse: 'knop-klein', tekst: 'Wijzigen', attrs: { type: 'button', 'aria-label': `Wijzig budget ${naamVan(b.categorie_code)}` } });
+        wijzig.addEventListener('click', () => startWijzigen(b));
+        const verwijder = el('button', { klasse: 'knop-gevaar', tekst: 'Verwijderen', attrs: { type: 'button', 'aria-label': `Verwijder budget ${naamVan(b.categorie_code)}` } });
+        verwijder.addEventListener('click', () => void verwijderen(b));
+        const resultaat = budgetStatus(verbruikVoorCategorie(transacties, b.categorie_code), b.budgetCenten);
+        return budgetBlok(naamVan(b.categorie_code), b.budgetCenten, resultaat, [wijzig, verwijder]);
+    }));
+}
+function zetFormulierNieuw() {
+    teWijzigenId = null;
+    formulier.reset();
+    wisVeldFouten(formulier);
+    formulier.elements.namedItem('maand').value = maandVeld.value;
+    zoek('form-titel').textContent = 'Nieuw budget';
+    zoek('annuleer-wijzigen').classList.add('hidden');
+}
+function startWijzigen(b) {
+    teWijzigenId = b.budget_id;
+    wisVeldFouten(formulier);
+    formulier.elements.namedItem('categorie').value = b.categorie_code;
+    formulier.elements.namedItem('maand').value = b.maand.slice(0, 7);
+    formulier.elements.namedItem('bedrag').value = centenNaarInvoer(b.budgetCenten);
+    zoek('form-titel').textContent = 'Budget wijzigen';
+    zoek('annuleer-wijzigen').classList.remove('hidden');
+    formulier.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function opslaan() {
+    const resultaat = valideerBudget({ categorie: veld(formulier, 'categorie'), maand: veld(formulier, 'maand'), bedrag: veld(formulier, 'bedrag') }, categorieen);
+    if (!resultaat.waarde) {
+        toonVeldFouten(formulier, resultaat.fouten);
+        return;
+    }
+    const wasWijziging = teWijzigenId !== null;
+    if (teWijzigenId === null)
+        await voegBudgetToe(gebruikerId, resultaat.waarde);
+    else
+        await wijzigBudget(teWijzigenId, resultaat.waarde);
+    // Toon de maand waarvoor het budget werd opgeslagen
+    maandVeld.value = resultaat.waarde.maand.slice(0, 7);
+    zetFormulierNieuw();
+    await toonBudgetten();
+    toonMelding(wasWijziging ? 'Budget gewijzigd.' : 'Budget opgeslagen.', 'succes');
+}
+async function verwijderen(b) {
+    const ok = await bevestig('Budget verwijderen?', `Het budget van ${toonEuro(b.budgetCenten)} voor ${naamVan(b.categorie_code)} wordt verwijderd. Je transacties blijven bestaan.`, 'Verwijderen');
+    if (!ok)
+        return;
+    try {
+        await verwijderBudget(b.budget_id);
+        if (teWijzigenId === b.budget_id)
+            zetFormulierNieuw();
+        await toonBudgetten();
+        toonMelding('Budget verwijderd.', 'succes');
+    }
+    catch (fout) {
+        toonMelding(fout instanceof AppFout ? fout.message : 'Verwijderen is niet gelukt.', 'fout');
+    }
+}
+async function start() {
+    if (!controleerConfiguratie())
+        return;
+    try {
+        const { profiel } = await vereisLogin();
+        gebruikerId = profiel.gebruiker_id;
+        toonKop('budgetten', profiel);
+        categorieen = await haalCategorieen();
+        categorieOpties(formulier.elements.namedItem('categorie'), categorieen, true);
+        maandVeld.value = huidigeMaand();
+        zetFormulierNieuw();
+        await toonBudgetten();
+    }
+    catch (fout) {
+        toonLaadFout(fout);
+        return;
+    }
+    maandVeld.addEventListener('change', () => {
+        if (!maandVeld.value)
+            return;
+        if (teWijzigenId === null)
+            formulier.elements.namedItem('maand').value = maandVeld.value;
+        toonBudgetten().catch(toonLaadFout);
+    });
+    formulier.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const knop = formulier.querySelector('button[type="submit"]');
+        void metBezigeKnop(knop, async () => {
+            try {
+                await opslaan();
+            }
+            catch (fout) {
+                toonMelding(fout instanceof AppFout ? fout.message : 'Opslaan is niet gelukt.', 'fout');
+            }
+        });
+    });
+    zoek('annuleer-wijzigen').addEventListener('click', zetFormulierNieuw);
+}
+void start();

@@ -1,0 +1,130 @@
+# HANDOFF — Maandbalans (Persoonlijke Budgetplanner)
+
+Duo 3: Jens en Afaf · Syntra West, Full Stack Development
+Projectdagen 30 nov – 2 dec 2026 · Demo en mondelinge verdediging: **donderdag 3 december 2026**
+Laatste update: maandag 30 november 2026, 19:35
+
+---
+
+## 1. Stand van zaken in één oogopslag
+
+| Onderdeel | Status |
+| --- | --- |
+| Frontend (6 pagina's, HTML + TypeScript + Tailwind) | Klaar, werkt via Live Server |
+| Echte login (Supabase Auth) | Klaar, getest: registreren + inloggen + dashboard met echte data |
+| Online database (Supabase, 5 tabellen, RLS aan) | Klaar, scripts 01 + 05 uitgevoerd |
+| Lokale database (PostgreSQL 16, scripts 01–04) | Scripts klaar, nog te testen op beide pc's |
+| Isolatietest met 2 accounts in de echte app | **Nog te doen** |
+| GitHub + GitHub Pages (publieke URL) | **Nog te doen** |
+| Documenten (projectvoorstel, RTM) bijwerken | **Nog te doen** |
+
+## 2. De juiste map (belangrijk!)
+
+**Enkel deze map gebruiken:**
+`C:\dev\fullstack2026-2027-klas\test-projecten\ons-project`
+
+- `C:\dev\fullstack2026-2027-klas\ons-project` is een **oude Vite-versie**. Niet gebruiken.
+- Op 30 nov rond 19:08 werd de Vite-versie per ongeluk terug in de juiste map gezet. De Live Server-versie is daarna hersteld. De Vite-restanten (`vite.config.ts`, `.env.example`, `public/`, `.github/`) staan er nog maar worden **niet** gebruikt. Ze mogen weg na overleg.
+- Jens: werk met deze versie, niet met een oudere kopie.
+
+## 3. Opstarten
+
+1. Open de map in VS Code.
+2. Rechtsklik `index.html` → **Open with Live Server** → http://127.0.0.1:5500
+3. Code aangepast in `src/`? Dan opnieuw bouwen:
+   ```
+   npm install        (eenmalig)
+   npm run build      (tsc: src → js, Tailwind: src/style.css → css/style.css)
+   ```
+   Tijdens het werken: `npm run watch:ts` en `npm run watch:css` in twee terminals.
+
+Live Server toont enkel de **gebouwde** bestanden in `js/` en `css/`. Wie enkel `src/` aanpast zonder te bouwen, ziet geen verschil.
+
+## 4. Technologie
+
+- **HTML** — 6 pagina's: `index`, `login`, `registreren`, `dashboard`, `transacties`, `budgetten`
+- **TypeScript 7 (strict)** — `src/` wordt door `tsc` vertaald naar `js/`
+- **Tailwind CSS v4** — via `@tailwindcss/cli`, eigen kleuren in `src/style.css`
+- **supabase-js 2.120** — gebundeld in `js/vendor/supabase.js`, gekoppeld met een `importmap` in elke HTML-pagina
+- **Lettertype Anton** — lokaal in `fonts/` (OFL-licentie)
+- Geen Vite, geen framework
+
+## 5. Supabase
+
+| Instelling | Waarde |
+| --- | --- |
+| Projectnaam | ons-project (account van Afaf, gratis plan) |
+| Regio | West EU (Ireland) |
+| Project URL | `https://kdewozygfxbbuequnvmt.supabase.co` |
+| Publishable key | staat in `src/config.ts` en `js/config.js` (mag publiek) |
+| Secret key | **nergens gebruikt, nooit in het project** |
+| Databasewachtwoord | gekozen door Afaf, **staat niet in het project** |
+| Confirm email | **uit** (nieuwe gebruikers kunnen meteen inloggen) |
+| Minimum wachtwoordlengte | **8** (zelfde als onze eigen validatie) |
+| Uitgevoerde scripts | `database/01_schema.sql` en `database/05_beveiliging.sql` |
+
+Gecontroleerd: 5 tabellen met RLS aan, 1 policy per tabel, 7 categorieën.
+
+**Waarom is de publishable key geen probleem?** De sleutel staat in elke browser, dus iedereen kan hem zien. Wat iemand ermee mag doen, bepaalt de database zelf via Row Level Security: elke rij wordt gecontroleerd met `auth.uid()`, zodat je enkel je eigen rijen ziet en wijzigt.
+
+## 6. Datamodel (3NV)
+
+Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast & Co-voorbeeld:
+
+| Tabel | Inhoud | Belangrijkste sleutels |
+| --- | --- | --- |
+| `gebruiker` | profiel (voornaam, achternaam, e-mail) | PK = id van Supabase Auth |
+| `rekening` | rekeningen per gebruiker | FK → gebruiker |
+| `categorie` | 7 vaste categorieën (inkomst/uitgave) | gedeeld, enkel lezen |
+| `transactie` | bedrag, datum, omschrijving | FK → rekening, FK → categorie |
+| `budget` | maandbudget per categorie | FK → gebruiker, FK → categorie |
+
+- Geld: `NUMERIC(10,2)` in SQL, gehele **centen** in TypeScript (geen afrondingsfouten).
+- Sleutels: `GENERATED ALWAYS AS IDENTITY`.
+- Alle foreign keys: `ON DELETE RESTRICT` (niets verdwijnt ongemerkt).
+
+## 7. Businessregels
+
+| Regel | Wat | Waar in de code |
+| --- | --- | --- |
+| BR-01 | Budgetstatus: < 80 % OK, 80 % tot < 100 % "bijna op", ≥ 100 % overschreden | `src/lib/budgetregels.ts` → `budgetStatus` |
+| BR-02 | Saldo per maand = inkomsten − uitgaven | `berekenTotalen` |
+| BR-03 | Bevestiging vragen vóór een uitgave het budget overschrijdt (exact op het budget komen mag) | `controleerOverschrijding`, gebruikt in `src/pagina/transacties.ts` |
+
+## 8. Code-overzicht (`src/`)
+
+| Bestand | Rol |
+| --- | --- |
+| `config.ts` | Supabase URL + publishable key |
+| `lib/supabase.ts` | maakt de Supabase-client, controleert of de config ingevuld is |
+| `lib/auth.ts` | registreren, inloggen (1 algemene foutmelding), uitloggen, `vereisLogin` |
+| `lib/data.ts` | alle databasecalls (CRUD), vertaalt databasefouten naar duidelijke meldingen |
+| `lib/validatie.ts` | controles van formulieren (de database controleert ook nog eens) |
+| `lib/geld.ts` | tekst ↔ centen, euro tonen, datumhulp |
+| `lib/budgetregels.ts` | BR-01, BR-02, BR-03 |
+| `lib/ui.ts` | elementen maken met `textContent` (veilig tegen XSS), meldingen, bevestigingsvenster, menubalk |
+| `lib/componenten.ts` | herbruikbare blokken: budgetblok, transactierij, lege staat |
+| `pagina/*.ts` | één script per pagina |
+
+## 9. Testen
+
+| Test | Resultaat |
+| --- | --- |
+| `database/04_tests.sql` — integriteit | 18/18 PASS |
+| `database/03_queries.sql` — rapportqueries | 9/9 met verwacht resultaat |
+| `database/extra/rls_test_lokaal.sql` — isolatie lokaal | 13/13 PASS |
+| Logicatests TypeScript | 33/33 PASS |
+| `tsc` + Tailwind-build | 0 fouten |
+| Echte app: registreren + inloggen + dashboard | OK (30 nov, 19:30) |
+
+## 10. Veiligheidsafspraken
+
+- Geen wachtwoorden in onze tabellen (Supabase Auth bewaart ze als bcrypt-hash).
+- Secret key en databasewachtwoord **nooit** in code, Git of GitHub.
+- Frontendvalidatie is enkel gebruiksgemak; de database controleert altijd zelf (constraints + RLS).
+- Enkel **fictieve gegevens** in de demo.
+- Geen eigen cryptografie.
+
+## 11. Volgende stappen
+
+Zie `MASTERPROMPT_VOLGENDE_STAPPEN.md`.

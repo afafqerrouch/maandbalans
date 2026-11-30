@@ -1,0 +1,177 @@
+// Transacties: toevoegen, raadplegen, wijzigen, verwijderen (CRUD),
+// zoeken en filteren, en BR-03 (controle bij invoer).
+import { vereisLogin } from '../lib/auth.js';
+import { AppFout, haalBudgetten, haalCategorieen, haalRekeningen, haalTransacties, verwijderTransactie, voegTransactieToe, wijzigTransactie } from '../lib/data.js';
+import { controleerOverschrijding, typeVan } from '../lib/budgetregels.js';
+import { categorieOpties, legeStaat, transactieRij } from '../lib/componenten.js';
+import { centenNaarInvoer, huidigeMaand, toonEuro, toonMaand, vandaag } from '../lib/geld.js';
+import { valideerTransactie } from '../lib/validatie.js';
+import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, toonLaadFout, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.js';
+// Toestand van de pagina
+let categorieen = [];
+let rekeningen = [];
+let transacties = [];
+let budgetten = [];
+let teWijzigenId = null; // null = nieuwe transactie
+const formulier = zoek('transactie-form');
+const filterForm = zoek('filter-form');
+const categorieVan = (code) => categorieen.find((c) => c.categorie_code === code);
+// ---------- Lijst + zoeken en filteren --------------------------------------------
+function gefilterdeTransacties() {
+    const zoekterm = veld(filterForm, 'zoek').trim().toLowerCase();
+    const maand = veld(filterForm, 'maand'); // '' = alle maanden
+    const type = veld(filterForm, 'type');
+    const categorie = veld(filterForm, 'categorie');
+    return transacties.filter((t) => (zoekterm === '' || t.omschrijving.toLowerCase().includes(zoekterm)) &&
+        (maand === '' || t.datum.startsWith(maand)) &&
+        (type === '' || typeVan(t.categorie_code, categorieen) === type) &&
+        (categorie === '' || t.categorie_code === categorie));
+}
+function toonLijst() {
+    const lijst = gefilterdeTransacties();
+    const ul = zoek('transactie-lijst');
+    let inCenten = 0;
+    let uitCenten = 0;
+    for (const t of lijst) {
+        if (typeVan(t.categorie_code, categorieen) === 'inkomst')
+            inCenten += t.bedragCenten;
+        else
+            uitCenten += t.bedragCenten;
+    }
+    zoek('lijst-samenvatting').textContent =
+        `${lijst.length} ${lijst.length === 1 ? 'transactie' : 'transacties'} · in ${toonEuro(inCenten)} · uit ${toonEuro(uitCenten)}`;
+    if (lijst.length === 0) {
+        const geenGegevens = transacties.length === 0;
+        ul.replaceChildren(legeStaat(geenGegevens ? 'Nog geen transacties' : 'Geen transacties gevonden', geenGegevens ? 'Voeg links je eerste inkomst of uitgave toe.' : 'Pas je zoekterm of filters aan, of wis de filters.'));
+        return;
+    }
+    ul.replaceChildren(...lijst.map((t) => {
+        const wijzig = el('button', { klasse: 'knop-klein', tekst: 'Wijzigen', attrs: { type: 'button', 'aria-label': `Wijzig ${t.omschrijving}` } });
+        wijzig.addEventListener('click', () => startWijzigen(t));
+        const verwijder = el('button', { klasse: 'knop-gevaar', tekst: 'Verwijderen', attrs: { type: 'button', 'aria-label': `Verwijder ${t.omschrijving}` } });
+        verwijder.addEventListener('click', () => void verwijderen(t));
+        return transactieRij(t, categorieVan(t.categorie_code), [wijzig, verwijder]);
+    }));
+}
+// ---------- Formulier: nieuw en wijzigen ---------------------------------------------
+function zetFormulierNieuw() {
+    teWijzigenId = null;
+    formulier.reset();
+    wisVeldFouten(formulier);
+    formulier.elements.namedItem('datum').value = vandaag();
+    formulier.elements.namedItem('rekening').value = String(rekeningen[0]?.rekening_id ?? '');
+    zoek('form-titel').textContent = 'Nieuwe transactie';
+    zoek('annuleer-wijzigen').classList.add('hidden');
+}
+function startWijzigen(t) {
+    teWijzigenId = t.transactie_id;
+    wisVeldFouten(formulier);
+    formulier.elements.namedItem('datum').value = t.datum;
+    formulier.elements.namedItem('omschrijving').value = t.omschrijving;
+    formulier.elements.namedItem('bedrag').value = centenNaarInvoer(t.bedragCenten);
+    formulier.elements.namedItem('categorie').value = t.categorie_code;
+    formulier.elements.namedItem('rekening').value = String(t.rekening_id);
+    zoek('form-titel').textContent = 'Transactie wijzigen';
+    zoek('annuleer-wijzigen').classList.remove('hidden');
+    formulier.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    formulier.elements.namedItem('omschrijving').focus();
+}
+// BR-03: gaat deze uitgave over het budget van haar categorie en maand?
+async function magOpslaan(invoer) {
+    if (typeVan(invoer.categorie_code, categorieen) !== 'uitgave')
+        return true;
+    const maand = invoer.datum.slice(0, 7);
+    const budget = budgetten.find((b) => b.categorie_code === invoer.categorie_code && b.maand.startsWith(maand));
+    if (!budget)
+        return true;
+    const reedsVerbruikt = transacties
+        .filter((t) => t.categorie_code === invoer.categorie_code && t.datum.startsWith(maand) && t.transactie_id !== teWijzigenId)
+        .reduce((som, t) => som + t.bedragCenten, 0);
+    const controle = controleerOverschrijding(budget.budgetCenten, reedsVerbruikt, invoer.bedragCenten);
+    if (!controle.overschrijdt)
+        return true;
+    const naam = categorieVan(invoer.categorie_code)?.categorienaam ?? invoer.categorie_code;
+    return bevestig('Budget overschreden', `Met deze uitgave ga je ${toonEuro(controle.tekortCenten)} boven je budget voor ${naam} (${toonEuro(budget.budgetCenten)}) in ${toonMaand(maand)}. Wil je ze toch opslaan?`, 'Toch opslaan');
+}
+async function opslaan() {
+    const resultaat = valideerTransactie({
+        datum: veld(formulier, 'datum'),
+        omschrijving: veld(formulier, 'omschrijving'),
+        bedrag: veld(formulier, 'bedrag'),
+        categorie: veld(formulier, 'categorie'),
+        rekening: veld(formulier, 'rekening'),
+    }, categorieen, rekeningen);
+    if (!resultaat.waarde) {
+        toonVeldFouten(formulier, resultaat.fouten);
+        return;
+    }
+    if (!(await magOpslaan(resultaat.waarde))) {
+        toonMelding('Niet opgeslagen.', 'info');
+        return;
+    }
+    const wasWijziging = teWijzigenId !== null;
+    if (teWijzigenId === null)
+        await voegTransactieToe(resultaat.waarde);
+    else
+        await wijzigTransactie(teWijzigenId, resultaat.waarde);
+    transacties = await haalTransacties();
+    zetFormulierNieuw();
+    toonLijst();
+    toonMelding(wasWijziging ? 'Transactie gewijzigd.' : 'Transactie toegevoegd.', 'succes');
+}
+async function verwijderen(t) {
+    const ok = await bevestig('Transactie verwijderen?', `"${t.omschrijving}" van ${toonEuro(t.bedragCenten)} wordt definitief verwijderd.`, 'Verwijderen');
+    if (!ok)
+        return;
+    try {
+        await verwijderTransactie(t.transactie_id);
+        if (teWijzigenId === t.transactie_id)
+            zetFormulierNieuw();
+        transacties = transacties.filter((x) => x.transactie_id !== t.transactie_id);
+        toonLijst();
+        toonMelding('Transactie verwijderd.', 'succes');
+    }
+    catch (fout) {
+        toonMelding(fout instanceof AppFout ? fout.message : 'Verwijderen is niet gelukt.', 'fout');
+    }
+}
+// ---------- Opstarten ---------------------------------------------------------------
+async function start() {
+    if (!controleerConfiguratie())
+        return;
+    try {
+        const { profiel } = await vereisLogin();
+        toonKop('transacties', profiel);
+        [categorieen, rekeningen, transacties, budgetten] = await Promise.all([haalCategorieen(), haalRekeningen(), haalTransacties(), haalBudgetten()]);
+        categorieOpties(formulier.elements.namedItem('categorie'), categorieen);
+        categorieOpties(filterForm.elements.namedItem('categorie'), categorieen, false, 'Alle');
+        formulier.elements.namedItem('rekening').replaceChildren(...rekeningen.map((r) => el('option', { tekst: `${r.rekeningnaam} (${r.rekeningtype})`, attrs: { value: String(r.rekening_id) } })));
+        filterForm.elements.namedItem('maand').value = huidigeMaand();
+        zetFormulierNieuw();
+        toonLijst();
+    }
+    catch (fout) {
+        toonLaadFout(fout);
+        return;
+    }
+    formulier.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const knop = formulier.querySelector('button[type="submit"]');
+        void metBezigeKnop(knop, async () => {
+            try {
+                await opslaan();
+            }
+            catch (fout) {
+                toonMelding(fout instanceof AppFout ? fout.message : 'Opslaan is niet gelukt.', 'fout');
+            }
+        });
+    });
+    zoek('annuleer-wijzigen').addEventListener('click', zetFormulierNieuw);
+    filterForm.addEventListener('input', toonLijst);
+    filterForm.addEventListener('submit', (e) => e.preventDefault());
+    zoek('wis-filters').addEventListener('click', () => {
+        filterForm.reset(); // alle filters leeg, ook de maand = alle maanden
+        toonLijst();
+    });
+}
+void start();
