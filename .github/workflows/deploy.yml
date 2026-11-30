@@ -5,6 +5,10 @@
 # repository, net zoals bij Live Server. Na een wijziging in src/ dus eerst
 # lokaal "npm run build" uitvoeren, en dan pas committen en pushen.
 # De Supabase SECRET key komt hier NOOIT.
+#
+# Twee jobs zoals in het officiële voorbeeld van GitHub: "klaarzetten" maakt
+# het pakket, "publiceren" zet het online. In één job vond de publicatiestap
+# het pakket soms nog niet ("No artifacts named github-pages were found").
 name: Publiceren op GitHub Pages
 
 on:
@@ -19,19 +23,24 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  klaarzetten:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
+  publiceren:
+    needs: klaarzetten
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
