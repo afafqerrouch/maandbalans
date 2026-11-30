@@ -182,4 +182,5 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 | **Totaal** | **€ 0** | |
 #   m a a n d b a l a n s  
  #   m a a n d b a l a n s  
+ #   m a a n d b a l a n s  
  
