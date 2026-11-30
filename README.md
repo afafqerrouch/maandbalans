@@ -181,4 +181,5 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 | PostgreSQL, Node.js, Tailwind, TypeScript, Live Server, lettertype Anton (OFL) | € 0 | — |
 | **Totaal** | **€ 0** | |
 #   m a a n d b a l a n s  
+ #   m a a n d b a l a n s  
  
