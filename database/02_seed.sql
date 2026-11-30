@@ -4,11 +4,12 @@
 --   psql -U postgres -d budgetplanner -f 02_seed.sql
 --
 -- Inhoud:
---   7 categorieën (2 inkomst, 5 uitgave)
+--   14 categorieën (2 inkomst, 12 uitgave)
 --   2 gebruikers: Lotte en Ruben (verzonnen namen)
 --   3 rekeningen (Lottes spaarrekening heeft bewust 0 transacties)
 --   2 maanden: oktober en november 2026
 --   5 budgetten: onder de grens, in de waarschuwingszone en overschreden
+--   2 contactberichten (van een bezoeker zonder account en van Lotte)
 --
 -- Niet bedoeld voor Supabase: daar maken echte gebruikers hun eigen
 -- gegevens aan via de app (zie 05_beveiliging.sql voor de categorieën).
