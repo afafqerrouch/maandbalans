@@ -148,3 +148,27 @@ WHERE r.gebruiker_id = 'aaaaaaaa-0000-4000-8000-000000000001'
   AND t.omschrijving ILIKE '%super%'
 ORDER BY t.datum DESC;
 -- Verwacht: 4 rijen (22/11, 08/11, 24/10, 09/10)
+
+
+-- Q10. Saldo per rekening over alle maanden (pagina Rekeningen)
+-- LEFT JOIN: ook een rekening zonder transacties krijgt een rij (saldo 0.00).
+SELECT g.voornaam, r.rekeningnaam, r.rekeningtype,
+       COALESCE(SUM(CASE WHEN c.type = 'inkomst' THEN t.bedrag ELSE -t.bedrag END), 0.00) AS saldo
+FROM rekening r
+JOIN gebruiker g       ON g.gebruiker_id   = r.gebruiker_id
+LEFT JOIN transactie t ON t.rekening_id    = r.rekening_id
+LEFT JOIN categorie c  ON c.categorie_code = t.categorie_code
+GROUP BY g.voornaam, r.rekening_id, r.rekeningnaam, r.rekeningtype
+ORDER BY g.voornaam, r.rekeningnaam;
+-- Verwacht: Lotte Dagelijkse rekening 2323.85 | Lotte Spaarrekening 0.00 | Ruben Dagelijkse rekening 2386.85
+
+
+-- Q11. Contactberichten die nog een antwoord nodig hebben (voor de beheerder)
+-- LEFT JOIN: ook berichten van bezoekers zonder account (gebruiker_id is NULL).
+SELECT b.verstuurd_op, b.onderwerp, b.naam, b.email,
+       CASE WHEN g.gebruiker_id IS NULL THEN 'bezoeker' ELSE 'gebruiker' END AS afzender
+FROM contactbericht b
+LEFT JOIN gebruiker g ON g.gebruiker_id = b.gebruiker_id
+WHERE b.status = 'nieuw'
+ORDER BY b.verstuurd_op;
+-- Verwacht: 1 rij — 28/11/2026, probleem, Lotte Peeters, gebruiker

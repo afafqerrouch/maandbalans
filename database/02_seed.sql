@@ -24,7 +24,14 @@ INSERT INTO categorie (categorie_code, categorienaam, type) VALUES
     ('BOO', 'Boodschappen',        'uitgave'),
     ('NUT', 'Energie en water',    'uitgave'),
     ('VER', 'Vervoer',             'uitgave'),
-    ('VRY', 'Vrije tijd',          'uitgave');
+    ('VRY', 'Vrije tijd',          'uitgave'),
+    ('KLE', 'Kleding',             'uitgave'),
+    ('GEZ', 'Gezondheid',          'uitgave'),
+    ('VRZ', 'Verzekeringen',       'uitgave'),
+    ('TEL', 'Telecom en abonnementen', 'uitgave'),
+    ('KIN', 'Kinderen en school',  'uitgave'),
+    ('SPA', 'Sparen',              'uitgave'),
+    ('OVU', 'Overige uitgaven',    'uitgave');
 
 -- 2. Gebruikers (vaste UUID's zodat de query's en tests ze terugvinden)
 INSERT INTO gebruiker (gebruiker_id, voornaam, achternaam) VALUES
@@ -84,5 +91,12 @@ INSERT INTO budget (gebruiker_id, categorie_code, maand, budgetbedrag) VALUES
     ('aaaaaaaa-0000-4000-8000-000000000001', 'VRY', '2026-11-01',  20.00), -- 23,50 verbruikt  -> overschreden
     ('bbbbbbbb-0000-4000-8000-000000000002', 'BOO', '2026-11-01', 150.00), -- 120,40 verbruikt -> waarschuwing
     ('bbbbbbbb-0000-4000-8000-000000000002', 'VRY', '2026-11-01',  50.00); -- 0,00 verbruikt   -> OK
+
+-- 7. Contactberichten: één van een bezoeker zonder account, één van Lotte
+INSERT INTO contactbericht (gebruiker_id, naam, email, onderwerp, bericht, verstuurd_op, status) VALUES
+    (NULL, 'Sam Wouters', 'sam.wouters@example.com', 'vraag',
+     'Kan ik Maandbalans ook op mijn smartphone gebruiken?', '2026-11-25 10:15+01', 'beantwoord'),
+    ('aaaaaaaa-0000-4000-8000-000000000001', 'Lotte Peeters', 'lotte.test@example.com', 'probleem',
+     'Mijn budget voor vrije tijd staat in het rood, maar ik vind de uitgave niet terug.', '2026-11-28 19:40+01', 'nieuw');
 
 COMMIT;

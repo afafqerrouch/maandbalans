@@ -53,7 +53,10 @@
         </section>
 
         <section class="kaart lg:col-span-2" aria-labelledby="lijst-titel">
-          <h2 id="lijst-titel" class="font-display text-2xl uppercase">Budgetten voor <span id="maand-naam"></span></h2>
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 id="lijst-titel" class="font-display text-2xl uppercase">Budgetten voor <span id="maand-naam"></span></h2>
+            <button type="button" id="kopieer" class="knop-secundair text-sm px-3 ml-auto">Kopieer van vorige maand</button>
+          </div>
           <ul id="budget-lijst" class="mt-5 space-y-6"></ul>
         </section>
       </div>

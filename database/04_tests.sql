@@ -201,4 +201,57 @@ BEGIN
     END IF;
 END $$;
 
+-- ---------- Contactbericht ----------------------------------------------
+
+DO $$ BEGIN
+    INSERT INTO contactbericht (naam, email, onderwerp, bericht)
+    VALUES ('Test', 'test@example.com', 'vraag', 'Dit is een geldige vraag.');
+    RAISE NOTICE 'PASS T19 geldig contactbericht van een bezoeker aanvaard';
+EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'FAIL T19 geldig contactbericht geweigerd: %', SQLERRM;
+END $$;
+
+DO $$ BEGIN
+    INSERT INTO contactbericht (naam, email, onderwerp, bericht)
+    VALUES ('Test', 'test@example.com', 'klacht', 'Onbekend onderwerp hier.');
+    RAISE NOTICE 'FAIL T20 onbekend onderwerp aanvaard';
+EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS T20 onbekend onderwerp geweigerd (CHECK IN)';
+END $$;
+
+DO $$ BEGIN
+    INSERT INTO contactbericht (naam, email, onderwerp, bericht)
+    VALUES ('Test', 'test@example.com', 'vraag', 'Te kort');
+    RAISE NOTICE 'FAIL T21 te kort bericht aanvaard';
+EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS T21 bericht korter dan 10 tekens geweigerd (CHECK)';
+END $$;
+
+DO $$ BEGIN
+    INSERT INTO contactbericht (naam, email, onderwerp, bericht)
+    VALUES ('Test', 'geen-email', 'vraag', 'Een vraag zonder geldig adres.');
+    RAISE NOTICE 'FAIL T22 ongeldig e-mailadres aanvaard';
+EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS T22 ongeldig e-mailadres geweigerd (CHECK LIKE)';
+END $$;
+
+DO $$
+DECLARE
+    nieuw_id UUID := 'cccccccc-0000-4000-8000-000000000003';
+    koppeling UUID;
+BEGIN
+    -- Gebruiker zonder rekeningen stuurt een bericht en wordt daarna gewist:
+    -- het bericht blijft bestaan, gebruiker_id wordt NULL (ON DELETE SET NULL).
+    INSERT INTO gebruiker VALUES (nieuw_id, 'Tijdelijk', 'Test');
+    INSERT INTO contactbericht (gebruiker_id, naam, email, onderwerp, bericht)
+    VALUES (nieuw_id, 'Tijdelijk Test', 'tijdelijk@example.com', 'account', 'Wis mijn account alstublieft.');
+    DELETE FROM gebruiker WHERE gebruiker_id = nieuw_id;
+    SELECT gebruiker_id INTO koppeling FROM contactbericht WHERE email = 'tijdelijk@example.com';
+    IF FOUND AND koppeling IS NULL THEN
+        RAISE NOTICE 'PASS T23 bericht blijft bewaard na wissen gebruiker (SET NULL)';
+    ELSE
+        RAISE NOTICE 'FAIL T23 bericht verdwenen of nog gekoppeld';
+    END IF;
+END $$;
+
 ROLLBACK;

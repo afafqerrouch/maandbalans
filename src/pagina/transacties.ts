@@ -186,6 +186,7 @@ async function start(): Promise<void> {
 
     zetFormulierNieuw();
     toonLijst();
+    if (rekeningen.length === 0) toonMelding('Je hebt nog geen rekening. Voeg eerst een rekening toe via "Rekeningen".', 'info');
   } catch (fout) {
     toonLaadFout(fout);
     return;

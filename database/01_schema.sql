@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Persoonlijke Budgetplanner — Duo 3 (Jens & Afaf), Syntra West
--- 01_schema.sql — databasestructuur (5 tabellen, 3NV)
+-- 01_schema.sql — databasestructuur (6 tabellen, 3NV)
 --
 -- Uitvoeren op een LEGE database, bijvoorbeeld:
 --   createdb -U postgres budgetplanner
@@ -91,6 +91,30 @@ CREATE TABLE budget (
                     CHECK (EXTRACT(DAY FROM maand) = 1),
     budgetbedrag    NUMERIC(10, 2) NOT NULL CHECK (budgetbedrag > 0),
     UNIQUE (gebruiker_id, categorie_code, maand)
+);
+
+-- ---------------------------------------------------------------------
+-- 6. CONTACTBERICHT — berichten via de contactpagina.
+--    Ook bezoekers zonder account mogen een bericht sturen: dan is
+--    gebruiker_id leeg (NULL). Daarom hier wél ON DELETE SET NULL:
+--    wordt een gebruiker ooit gewist, dan blijft zijn bericht bewaard
+--    zonder koppeling. (Bij de andere tabellen kan dat niet: daar is
+--    gebruiker_id NOT NULL, dus RESTRICT.)
+--    email = het adres waarop de afzender een antwoord wil; dat is een
+--    gegeven van het bericht zelf (een bezoeker heeft geen account).
+-- ---------------------------------------------------------------------
+CREATE TABLE contactbericht (
+    bericht_id    INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    gebruiker_id  UUID          NULL
+                  REFERENCES gebruiker (gebruiker_id) ON DELETE SET NULL,
+    naam          VARCHAR(100)  NOT NULL CHECK (TRIM(naam) <> ''),
+    email         VARCHAR(254)  NOT NULL CHECK (email LIKE '%_@_%._%'),
+    onderwerp     VARCHAR(10)   NOT NULL
+                  CHECK (onderwerp IN ('vraag', 'probleem', 'account', 'suggestie')),
+    bericht       VARCHAR(2000) NOT NULL CHECK (LENGTH(TRIM(bericht)) >= 10),
+    verstuurd_op  TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    status        VARCHAR(10)   NOT NULL DEFAULT 'nieuw'
+                  CHECK (status IN ('nieuw', 'beantwoord'))
 );
 
 COMMIT;

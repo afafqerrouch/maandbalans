@@ -62,3 +62,18 @@ export interface BudgetInvoer {
   maand: string;
   budgetCenten: number;
 }
+
+// Wat het rekeningformulier aanlevert
+export interface RekeningInvoer {
+  rekeningnaam: string;
+  rekeningtype: RekeningType;
+}
+
+// tabel contactbericht (zonder id en tijdstip: die vult de database in)
+export interface ContactInvoer {
+  naam: string;
+  email: string;
+  onderwerp: Onderwerp;
+  bericht: string;
+}
+export type Onderwerp = 'vraag' | 'probleem' | 'account' | 'suggestie';

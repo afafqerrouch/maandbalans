@@ -3,7 +3,7 @@
 // (NOT NULL, CHECK, FOREIGN KEY, RLS). Frontendvalidatie is geen beveiliging.
 
 import { isGeldigeDatum, tekstNaarCenten } from './geld.ts';
-import type { BudgetInvoer, Categorie, Rekening, TransactieInvoer } from './types.ts';
+import type { BudgetInvoer, Categorie, ContactInvoer, Onderwerp, Rekening, RekeningInvoer, TransactieInvoer } from './types.ts';
 
 // Per veldnaam een foutboodschap, bv. { bedrag: 'Vul een bedrag in.' }
 export type Fouten = Record<string, string>;
@@ -82,6 +82,35 @@ export function valideerBudget(
   };
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function valideerRekening(velden: { naam: string; type: string }): Resultaat<RekeningInvoer> {
+  const fouten: Fouten = {};
+  const naam = velden.naam.trim();
+  if (naam === '') fouten.naam = 'Vul een naam in.';
+  else if (naam.length > 50) fouten.naam = 'Maximaal 50 tekens.';
+  if (velden.type !== 'zicht' && velden.type !== 'spaar') fouten.type = 'Kies zicht- of spaarrekening.';
+  if (Object.keys(fouten).length > 0) return { fouten };
+  return { fouten, waarde: { rekeningnaam: naam, rekeningtype: velden.type as RekeningInvoer['rekeningtype'] } };
+}
+
+const ONDERWERPEN: Onderwerp[] = ['vraag', 'probleem', 'account', 'suggestie'];
+
+export function valideerContact(velden: { naam: string; email: string; onderwerp: string; bericht: string }): Resultaat<ContactInvoer> {
+  const fouten: Fouten = {};
+  const naam = velden.naam.trim();
+  const email = velden.email.trim();
+  const bericht = velden.bericht.trim();
+  if (naam === '') fouten.naam = 'Vul je naam in.';
+  else if (naam.length > 100) fouten.naam = 'Maximaal 100 tekens.';
+  if (!EMAIL.test(email) || email.length > 254) fouten.email = 'Vul een geldig e-mailadres in, zodat we kunnen antwoorden.';
+  if (!ONDERWERPEN.includes(velden.onderwerp as Onderwerp)) fouten.onderwerp = 'Kies een onderwerp.';
+  if (bericht.length < 10) fouten.bericht = 'Beschrijf je vraag in minstens 10 tekens.';
+  else if (bericht.length > 2000) fouten.bericht = 'Maximaal 2000 tekens.';
+  if (Object.keys(fouten).length > 0) return { fouten };
+  return { fouten, waarde: { naam, email, onderwerp: velden.onderwerp as Onderwerp, bericht } };
+}
+
 export function valideerRegistratie(velden: {
   voornaam: string;
   achternaam: string;
@@ -94,7 +123,7 @@ export function valideerRegistratie(velden: {
   else if (velden.voornaam.trim().length > 50) fouten.voornaam = 'Maximaal 50 tekens.';
   if (velden.achternaam.trim() === '') fouten.achternaam = 'Vul je achternaam in.';
   else if (velden.achternaam.trim().length > 50) fouten.achternaam = 'Maximaal 50 tekens.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(velden.email.trim())) fouten.email = 'Vul een geldig e-mailadres in.';
+  if (!EMAIL.test(velden.email.trim())) fouten.email = 'Vul een geldig e-mailadres in.';
   if (velden.wachtwoord.length < 8 || !/[A-Za-z]/.test(velden.wachtwoord) || !/\d/.test(velden.wachtwoord)) {
     fouten.wachtwoord = 'Minstens 8 tekens, met minstens 1 letter en 1 cijfer.';
   }

@@ -1,9 +1,9 @@
 // Budgetten: per maand een budget per uitgavecategorie (CRUD) met BR-01.
 import { vereisLogin } from '../lib/auth.js';
-import { AppFout, haalBudgetten, haalCategorieen, haalTransacties, verwijderBudget, voegBudgetToe, wijzigBudget } from '../lib/data.js';
+import { AppFout, haalBudgetten, haalCategorieen, haalTransacties, kopieerBudgetten, verwijderBudget, voegBudgetToe, wijzigBudget } from '../lib/data.js';
 import { budgetStatus, verbruikVoorCategorie } from '../lib/budgetregels.js';
 import { budgetBlok, categorieOpties, legeStaat } from '../lib/componenten.js';
-import { centenNaarInvoer, eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand } from '../lib/geld.js';
+import { centenNaarInvoer, eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand, vorigeMaand } from '../lib/geld.js';
 import { valideerBudget } from '../lib/validatie.js';
 import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, toonLaadFout, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.js';
 let gebruikerId = '';
@@ -15,6 +15,8 @@ const naamVan = (code) => categorieen.find((c) => c.categorie_code === code)?.ca
 async function toonBudgetten() {
     const maand = maandVeld.value;
     zoek('maand-naam').textContent = toonMaand(maand);
+    // Volledige knoptekst (geen <span> erin: metBezigeKnop vervangt de tekst tijdelijk)
+    zoek('kopieer').textContent = `Kopieer van ${toonMaand(vorigeMaand(maand))}`;
     const [budgetten, transacties] = await Promise.all([
         haalBudgetten(eersteDag(maand)),
         haalTransacties(eersteDag(maand), eersteDagVolgendeMaand(maand)),
@@ -70,6 +72,18 @@ async function opslaan() {
     await toonBudgetten();
     toonMelding(wasWijziging ? 'Budget gewijzigd.' : 'Budget opgeslagen.', 'succes');
 }
+// Kopieer de budgetten van de vorige maand naar de gekozen maand.
+// Budgetten die al bestaan in de gekozen maand blijven ongewijzigd.
+async function kopieerVorigeMaand() {
+    const maand = maandVeld.value;
+    const vorige = vorigeMaand(maand);
+    const aantal = await kopieerBudgetten(gebruikerId, eersteDag(vorige), eersteDag(maand));
+    await toonBudgetten();
+    if (aantal === 0)
+        toonMelding(`Niets te kopiëren: ${toonMaand(vorige)} heeft geen budgetten die nog ontbreken in ${toonMaand(maand)}.`, 'info');
+    else
+        toonMelding(`${aantal} ${aantal === 1 ? 'budget' : 'budgetten'} gekopieerd van ${toonMaand(vorige)}.`, 'succes');
+}
 async function verwijderen(b) {
     const ok = await bevestig('Budget verwijderen?', `Het budget van ${toonEuro(b.budgetCenten)} voor ${naamVan(b.categorie_code)} wordt verwijderd. Je transacties blijven bestaan.`, 'Verwijderen');
     if (!ok)
@@ -122,5 +136,16 @@ async function start() {
         });
     });
     zoek('annuleer-wijzigen').addEventListener('click', zetFormulierNieuw);
+    const kopieerKnop = zoek('kopieer');
+    kopieerKnop.addEventListener('click', () => {
+        void metBezigeKnop(kopieerKnop, async () => {
+            try {
+                await kopieerVorigeMaand();
+            }
+            catch (fout) {
+                toonMelding(fout instanceof AppFout ? fout.message : 'Kopiëren is niet gelukt.', 'fout');
+            }
+        });
+    });
 }
 void start();

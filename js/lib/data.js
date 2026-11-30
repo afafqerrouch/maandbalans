@@ -88,16 +88,29 @@ export async function haalRekeningen() {
 }
 // Transacties van de ingelogde gebruiker, eventueel enkel tussen 2 datums.
 // "van" telt mee, "tot" niet (zoals in SQL: datum >= van AND datum < tot).
+// Supabase geeft per vraag maximaal 1000 rijen terug. Daarom halen we de
+// transacties op in blokken van 1000 tot een blok minder rijen bevat:
+// zo valt er nooit een transactie weg, ook niet na jaren gebruik.
+const BLOK = 1000;
 export async function haalTransacties(van, tot) {
-    let vraag = supabase.from('transactie').select('*');
-    if (van)
-        vraag = vraag.gte('datum', van);
-    if (tot)
-        vraag = vraag.lt('datum', tot);
-    const { data, error } = await vraag.order('datum', { ascending: false }).order('transactie_id', { ascending: false });
-    if (error)
-        throw vertaalFout(error, 'haalTransacties');
-    return data.map(naarTransactie);
+    const alle = [];
+    for (let start = 0;; start += BLOK) {
+        let vraag = supabase.from('transactie').select('*');
+        if (van)
+            vraag = vraag.gte('datum', van);
+        if (tot)
+            vraag = vraag.lt('datum', tot);
+        const { data, error } = await vraag
+            .order('datum', { ascending: false })
+            .order('transactie_id', { ascending: false })
+            .range(start, start + BLOK - 1);
+        if (error)
+            throw vertaalFout(error, 'haalTransacties');
+        const rijen = data;
+        alle.push(...rijen.map(naarTransactie));
+        if (rijen.length < BLOK)
+            return alle;
+    }
 }
 export async function haalBudgetten(maandStart) {
     let vraag = supabase.from('budget').select('*');
@@ -170,4 +183,55 @@ export async function verwijderBudget(id) {
         throw vertaalFout(error, 'verwijderBudget');
     if (data.length === 0)
         throw new AppFout('Dit budget werd niet gevonden.');
+}
+// Kopieer de budgetten van de ene maand naar de andere. Budgetten die in de
+// doelmaand al bestaan, blijven ongewijzigd. Geeft het aantal kopieën terug.
+export async function kopieerBudgetten(gebruikerId, vanMaand, naarMaand) {
+    const [bron, doel] = await Promise.all([haalBudgetten(vanMaand), haalBudgetten(naarMaand)]);
+    const alAanwezig = new Set(doel.map((b) => b.categorie_code));
+    const nieuw = bron
+        .filter((b) => !alAanwezig.has(b.categorie_code))
+        .map((b) => ({ gebruiker_id: gebruikerId, categorie_code: b.categorie_code, maand: naarMaand, budgetbedrag: centenNaarDatabase(b.budgetCenten) }));
+    if (nieuw.length === 0)
+        return 0;
+    const { error } = await supabase.from('budget').insert(nieuw);
+    if (error)
+        throw vertaalFout(error, 'kopieerBudgetten');
+    return nieuw.length;
+}
+// ---------- Rekeningen schrijven -------------------------------------------------
+function rekeningFout(error, context) {
+    if (error.code === '23505')
+        return new AppFout('Je hebt al een rekening met deze naam.');
+    if (error.code === '23503')
+        return new AppFout('Deze rekening heeft nog transacties. Verplaats of verwijder eerst die transacties.');
+    return vertaalFout(error, context);
+}
+export async function voegRekeningToe(gebruikerId, r) {
+    const { error } = await supabase.from('rekening').insert({ gebruiker_id: gebruikerId, ...r });
+    if (error)
+        throw rekeningFout(error, 'voegRekeningToe');
+}
+export async function wijzigRekening(id, r) {
+    const { data, error } = await supabase.from('rekening').update(r).eq('rekening_id', id).select('rekening_id');
+    if (error)
+        throw rekeningFout(error, 'wijzigRekening');
+    if (data.length === 0)
+        throw new AppFout('Deze rekening werd niet gevonden.');
+}
+export async function verwijderRekening(id) {
+    const { data, error } = await supabase.from('rekening').delete().eq('rekening_id', id).select('rekening_id');
+    if (error)
+        throw rekeningFout(error, 'verwijderRekening');
+    if (data.length === 0)
+        throw new AppFout('Deze rekening werd niet gevonden.');
+}
+// ---------- Contactbericht ---------------------------------------------------------
+// Iedereen (ook niet-ingelogd) mag een bericht sturen; niemand kan berichten
+// lezen via de app (RLS: enkel INSERT). De beheerder leest ze in Supabase.
+// Geen .select() na de insert: lezen mag immers niet.
+export async function stuurContactbericht(b, gebruikerId) {
+    const { error } = await supabase.from('contactbericht').insert({ ...b, gebruiker_id: gebruikerId });
+    if (error)
+        throw vertaalFout(error, 'stuurContactbericht');
 }

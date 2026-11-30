@@ -65,6 +65,42 @@ export function valideerBudget(velden, categorieen) {
         },
     };
 }
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export function valideerRekening(velden) {
+    const fouten = {};
+    const naam = velden.naam.trim();
+    if (naam === '')
+        fouten.naam = 'Vul een naam in.';
+    else if (naam.length > 50)
+        fouten.naam = 'Maximaal 50 tekens.';
+    if (velden.type !== 'zicht' && velden.type !== 'spaar')
+        fouten.type = 'Kies zicht- of spaarrekening.';
+    if (Object.keys(fouten).length > 0)
+        return { fouten };
+    return { fouten, waarde: { rekeningnaam: naam, rekeningtype: velden.type } };
+}
+const ONDERWERPEN = ['vraag', 'probleem', 'account', 'suggestie'];
+export function valideerContact(velden) {
+    const fouten = {};
+    const naam = velden.naam.trim();
+    const email = velden.email.trim();
+    const bericht = velden.bericht.trim();
+    if (naam === '')
+        fouten.naam = 'Vul je naam in.';
+    else if (naam.length > 100)
+        fouten.naam = 'Maximaal 100 tekens.';
+    if (!EMAIL.test(email) || email.length > 254)
+        fouten.email = 'Vul een geldig e-mailadres in, zodat we kunnen antwoorden.';
+    if (!ONDERWERPEN.includes(velden.onderwerp))
+        fouten.onderwerp = 'Kies een onderwerp.';
+    if (bericht.length < 10)
+        fouten.bericht = 'Beschrijf je vraag in minstens 10 tekens.';
+    else if (bericht.length > 2000)
+        fouten.bericht = 'Maximaal 2000 tekens.';
+    if (Object.keys(fouten).length > 0)
+        return { fouten };
+    return { fouten, waarde: { naam, email, onderwerp: velden.onderwerp, bericht } };
+}
 export function valideerRegistratie(velden) {
     const fouten = {};
     if (velden.voornaam.trim() === '')
@@ -75,7 +111,7 @@ export function valideerRegistratie(velden) {
         fouten.achternaam = 'Vul je achternaam in.';
     else if (velden.achternaam.trim().length > 50)
         fouten.achternaam = 'Maximaal 50 tekens.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(velden.email.trim()))
+    if (!EMAIL.test(velden.email.trim()))
         fouten.email = 'Vul een geldig e-mailadres in.';
     if (velden.wachtwoord.length < 8 || !/[A-Za-z]/.test(velden.wachtwoord) || !/\d/.test(velden.wachtwoord)) {
         fouten.wachtwoord = 'Minstens 8 tekens, met minstens 1 letter en 1 cijfer.';

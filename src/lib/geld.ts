@@ -68,6 +68,12 @@ export function eersteDagVolgendeMaand(maand: string): string {
   return nummer === 12 ? `${jaar + 1}-01-01` : `${jaar}-${String(nummer + 1).padStart(2, '0')}-01`;
 }
 
+// '2026-01' -> '2025-12'
+export function vorigeMaand(maand: string): string {
+  const [jaar, m] = maand.split('-').map(Number);
+  return m === 1 ? `${jaar - 1}-12` : `${jaar}-${String(m - 1).padStart(2, '0')}`;
+}
+
 // '2026-11' of '2026-11-01' -> 'november 2026'
 export function toonMaand(maand: string): string {
   return maandFormaat.format(new Date(`${maand.slice(0, 7)}-01T00:00:00Z`));

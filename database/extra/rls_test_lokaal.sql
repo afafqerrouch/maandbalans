@@ -165,3 +165,47 @@ EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS ISO-13 niet-ingelogde bezoeker heeft geen toegang tot transacties';
 END $$;
 ROLLBACK;
+
+-- ---------- Contactbericht: versturen mag, lezen niet ----------------------
+BEGIN;
+SET LOCAL ROLE anon;
+DO $$ BEGIN
+    INSERT INTO contactbericht (naam, email, onderwerp, bericht)
+    VALUES ('Bezoeker', 'bezoeker@example.com', 'vraag', 'Hoe maak ik een account?');
+    RAISE NOTICE 'PASS ISO-14 bezoeker zonder account kan een bericht sturen';
+EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'FAIL ISO-14 bezoeker kan geen bericht sturen: %', SQLERRM;
+END $$;
+DO $$ BEGIN
+    PERFORM COUNT(*) FROM contactbericht;
+    RAISE NOTICE 'FAIL ISO-15 bezoeker kan contactberichten lezen';
+EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS ISO-15 bezoeker kan geen berichten lezen';
+END $$;
+DO $$ BEGIN
+    INSERT INTO contactbericht (gebruiker_id, naam, email, onderwerp, bericht)
+    VALUES ('aaaaaaaa-0000-4000-8000-000000000001', 'Nep', 'nep@example.com', 'vraag', 'Bericht in naam van Lotte.');
+    RAISE NOTICE 'FAIL ISO-16 bezoeker kon een bericht sturen in naam van Lotte';
+EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS ISO-16 bezoeker kan geen bericht sturen in naam van een gebruiker';
+END $$;
+ROLLBACK;
+
+BEGIN;
+SET LOCAL ROLE authenticated;
+SELECT set_config('test.gebruiker', 'aaaaaaaa-0000-4000-8000-000000000001', true);
+DO $$ BEGIN
+    INSERT INTO contactbericht (gebruiker_id, naam, email, onderwerp, bericht)
+    VALUES ('bbbbbbbb-0000-4000-8000-000000000002', 'Lotte', 'lotte.test@example.com', 'vraag', 'Bericht in naam van Ruben.');
+    RAISE NOTICE 'FAIL ISO-17 Lotte kon een bericht sturen als Ruben';
+EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS ISO-17 Lotte kan geen bericht sturen als Ruben';
+END $$;
+DO $$ BEGIN
+    INSERT INTO contactbericht (gebruiker_id, naam, email, onderwerp, bericht)
+    VALUES ('aaaaaaaa-0000-4000-8000-000000000001', 'Lotte', 'lotte.test@example.com', 'probleem', 'Mijn eigen vraag als gebruiker.');
+    RAISE NOTICE 'PASS ISO-18 Lotte kan een bericht sturen met haar eigen account';
+EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'FAIL ISO-18 Lotte kan geen eigen bericht sturen: %', SQLERRM;
+END $$;
+ROLLBACK;

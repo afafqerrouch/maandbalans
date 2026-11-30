@@ -82,7 +82,7 @@ export function wisVeldFouten(formulier: HTMLFormElement): void {
 // Waarde van een formulierveld als tekst
 export function veld(formulier: HTMLFormElement, naam: string): string {
   const invoer = formulier.elements.namedItem(naam);
-  return invoer instanceof HTMLInputElement || invoer instanceof HTMLSelectElement ? invoer.value : '';
+  return invoer instanceof HTMLInputElement || invoer instanceof HTMLSelectElement || invoer instanceof HTMLTextAreaElement ? invoer.value : '';
 }
 
 // Knop tijdelijk uitschakelen tijdens het opslaan (geen dubbele registraties)
@@ -123,18 +123,20 @@ export function bevestig(titel: string, tekst: string, knopTekst: string): Promi
 
 // ---------- Kop van de beschermde pagina's -----------------------------------------
 
-type Pagina = 'dashboard' | 'transacties' | 'budgetten';
+type Pagina = 'dashboard' | 'transacties' | 'budgetten' | 'rekeningen' | 'contact';
 
 export function toonKop(actief: Pagina, profiel: Gebruiker): void {
   const links: [Pagina, string][] = [
     ['dashboard', 'Dashboard'],
     ['transacties', 'Transacties'],
     ['budgetten', 'Budgetten'],
+    ['rekeningen', 'Rekeningen'],
+    ['contact', 'Contact'],
   ];
 
   const nav = el(
     'nav',
-    { klasse: 'hidden md:flex flex-col md:flex-row gap-1 md:items-center', attrs: { id: 'hoofdmenu', 'aria-label': 'Hoofdmenu' } },
+    { klasse: 'hidden flex-col gap-1 lg:flex lg:flex-row lg:items-center', attrs: { id: 'hoofdmenu', 'aria-label': 'Hoofdmenu' } },
     links.map(([pagina, label]) =>
       el('a', {
         klasse: `nav-link ${pagina === actief ? 'nav-link-actief' : ''}`,
@@ -148,22 +150,24 @@ export function toonKop(actief: Pagina, profiel: Gebruiker): void {
   uitlogKnop.addEventListener('click', () => void uitloggen());
 
   const menuKnop = el('button', {
-    klasse: 'md:hidden knop-secundair text-sm px-3',
+    klasse: 'lg:hidden knop-secundair text-sm px-3',
     tekst: 'Menu',
     attrs: { 'aria-expanded': 'false', 'aria-controls': 'hoofdmenu' },
   });
   menuKnop.addEventListener('click', () => {
-    const open = nav.classList.toggle('hidden');
-    menuKnop.setAttribute('aria-expanded', String(!open));
-    menuKnop.textContent = open ? 'Menu' : 'Sluiten';
+    // Op smartphone: menu onder elkaar tonen (flex-col) of verbergen
+    const dicht = nav.classList.toggle('hidden');
+    nav.classList.toggle('flex', !dicht);
+    menuKnop.setAttribute('aria-expanded', String(!dicht));
+    menuKnop.textContent = dicht ? 'Menu' : 'Sluiten';
   });
 
   const kop = zoek('kop');
   kop.replaceChildren(
-    // Volgorde op desktop: logo - menu - account. Op smartphone schuift het menu onderaan (order-last).
+    // Volgorde op desktop: logo - menu - account. Op smartphone en tablet (< 1024 px) schuift het menu onderaan (order-last) achter de knop Menu.
     el('div', { klasse: 'mx-auto max-w-6xl px-4 py-4 flex flex-wrap items-center gap-x-4 gap-y-3' }, [
       logo('dashboard.html'),
-      el('div', { klasse: 'order-last basis-full md:order-none md:basis-auto md:ml-6' }, [nav]),
+      el('div', { klasse: 'order-last basis-full lg:order-none lg:basis-auto lg:ml-6' }, [nav]),
       el('div', { klasse: 'ml-auto flex items-center gap-2' }, [
         el('span', { klasse: 'hidden sm:inline text-sm text-grijs mr-1', tekst: `Hallo, ${profiel.voornaam}` }),
         menuKnop,

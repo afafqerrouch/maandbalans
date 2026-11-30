@@ -81,3 +81,12 @@ export async function isIngelogd(): Promise<boolean> {
   const { data } = await supabase.auth.getSession();
   return data.session !== null;
 }
+
+// Voor publieke pagina's (bv. contact): wie is er ingelogd, zonder door te sturen?
+export async function haalIngelogd(): Promise<Ingelogd | null> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
+  const meta = data.user.user_metadata as { voornaam?: string; achternaam?: string };
+  const profiel = await zorgVoorProfiel(data.user.id, meta.voornaam || 'Gebruiker', meta.achternaam || '-');
+  return { gebruiker: data.user, profiel };
+}

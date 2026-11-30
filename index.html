@@ -15,12 +15,13 @@
   <body>
     <header class="mx-auto max-w-6xl px-4 py-5 flex items-center gap-4">
       <a href="index.html" class="flex items-center gap-3" aria-label="Maandbalans — startpagina">
-        <img src="img/logo.svg" alt="" width="36" height="36" class="h-9 w-9" />
-        <span class="font-display text-2xl uppercase tracking-wide">Maandbalans</span>
+        <img src="img/logo.svg" alt="" width="36" height="36" class="h-8 w-8 sm:h-9 sm:w-9" />
+        <span class="font-display text-xl sm:text-2xl uppercase tracking-wide">Maandbalans</span>
       </a>
       <nav class="ml-auto flex items-center gap-2" aria-label="Account" id="account-links">
         <a href="login.html" class="knop-secundair text-sm">Inloggen</a>
-        <a href="registreren.html" class="knop text-sm">Registreren</a>
+        <!-- Op een smal scherm staat "Registreren" al groot in de hero: hier verbergen (geen horizontale scroll) -->
+        <a href="registreren.html" class="knop text-sm hidden sm:inline-flex">Registreren</a>
       </nav>
     </header>
 
@@ -93,6 +94,7 @@
     <footer class="border-t border-rand">
       <div class="mx-auto max-w-6xl px-4 py-8 flex flex-wrap gap-4 justify-between text-sm text-grijs">
         <p>Maandbalans — schoolproject Syntra West, Duo 3 (Jens &amp; Afaf), 2026.</p>
+        <p><a href="contact.html" class="text-accent underline-offset-4 hover:underline">Contact en hulp</a></p>
         <p>Enkel voor fictieve gegevens. Niet bedoeld voor echte financiële gegevens.</p>
       </div>
     </footer>
