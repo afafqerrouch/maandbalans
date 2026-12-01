@@ -29,7 +29,7 @@ export function budgetBlok(categorienaam, budgetCenten, resultaat, acties = []) 
         }, [el('div', { klasse: `balk-vulling ${kleur.balk}`, attrs: { style: `width: ${breedte}%` } })]),
         el('div', { klasse: 'flex flex-wrap items-center gap-2' }, [
             el('span', {
-                klasse: 'text-xs text-grijs',
+                klasse: 'text-sm text-grijs',
                 tekst: resterend >= 0 ? `Nog ${toonEuro(resterend)} over` : `${toonEuro(-resterend)} te veel uitgegeven`,
             }),
             el('span', { klasse: 'ml-auto flex gap-1' }, acties),

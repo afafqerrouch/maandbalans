@@ -115,7 +115,8 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 | `database/03_queries.sql` — rapportqueries | 11/11 met verwacht resultaat |
 | `database/extra/rls_test_lokaal.sql` — isolatie lokaal | 18/18 PASS |
 | Logicatests TypeScript | 55/55 PASS |
-| Browsertest overschot overzetten | 22/22 PASS |
+| Browsertest overschot overzetten | 25/25 PASS |
+| Toegankelijkheid senioren | 60/60 PASS |
 | Responsief (Playwright, 9 pagina's × 6 breedtes) | 54/54 |
 | `tsc` + Tailwind-build | 0 fouten |
 | Echte app: registreren + inloggen + dashboard | OK (30 nov, 19:30) |
@@ -154,4 +155,12 @@ Zie `MASTERPROMPT_VOLGENDE_STAPPEN.md`.
 - Fout: na een push bleef de transactiepagina leeg (geen categorieën, geen rekeningen). Oorzaak: de browser combineerde een nieuw `transacties.js` met een bewaard (gecachet) oud `budgetregels.js` → `does not provide an export named 'isOverdracht'` → de pagina stopte.
 - Oplossing: `npm run build` voert nu ook `tools/versies.mjs` uit. Elk JS- en CSS-bestand krijgt een versie (`?v=` + vingerafdruk van de inhoud) in de import map en in `<script>`/`<link>` van elke pagina. Verandert een bestand, dan verandert zijn versie en haalt de browser het nieuwe bestand.
 - Belangrijk: altijd `npm run build` doen vóór je commit, anders kloppen de versies niet met de bestanden.
+
+## 15. Update 1/12/2026 — toegankelijk voor senioren (WCAG)
+
+- **Grotere tekst:** basisletter 18 px (`html { font-size: 114.3% }` in `src/style.css`); de kleinste tekst is nu 16 px (geen `text-xs` meer).
+- **Grote klikvlakken:** alle knoppen, menulinks en velden zijn minstens 44 px hoog (WCAG 2.5.5).
+- **Toon wachtwoord:** knop "Toon / Verberg" naast elk wachtwoordveld (inloggen, registreren) — `wachtwoordKnoppen()` in `src/lib/ui.ts`.
+- **Vorige / volgende maand:** pijlknoppen rond het maandveld op dashboard, budgetten en transacties — `maandKnoppen()` in `src/lib/ui.ts`.
+- Getest met `test_senior.py` (Playwright): 8 pagina's × 2 schermbreedtes gemeten (kleinste letter, hoogte van elke knop, geen horizontale scroll) + toon wachtwoord + maandknoppen: 60/60 PASS.
 

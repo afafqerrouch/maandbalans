@@ -5,7 +5,7 @@ import { AppFout, haalBudgetten, haalCategorieen, haalRekeningen, haalTransactie
 import { berekenTotalen, budgetStatus, maakOverdracht, OVERDRACHT_IN, teOverdragen, typeVan, uitgavenPerCategorie, verbruikVoorCategorie, zoekPartner } from '../lib/budgetregels.js';
 import { budgetBlok, legeStaat, transactieRij } from '../lib/componenten.js';
 import { eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand, vorigeMaand } from '../lib/geld.js';
-import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, toonLaadFout, toonMelding, zoek } from '../lib/ui.js';
+import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, maandKnoppen, toonLaadFout, toonMelding, zoek } from '../lib/ui.js';
 let categorieen = [];
 let rekeningen = [];
 // ---------- BR-04: overschot van de vorige maand overzetten (knop) ------------------
@@ -145,6 +145,7 @@ async function start() {
         [categorieen, rekeningen] = await Promise.all([haalCategorieen(), haalRekeningen()]);
         const maandVeld = zoek('maand');
         maandVeld.value = huidigeMaand();
+        maandKnoppen(maandVeld);
         maandVeld.addEventListener('change', () => {
             if (maandVeld.value)
                 toonMaandOverzicht(maandVeld.value).catch(toonLaadFout);

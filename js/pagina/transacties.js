@@ -7,7 +7,7 @@ import { controleerOverschrijding, isOverdracht, typeVan, zoekPartner } from '..
 import { categorieOpties, legeStaat, transactieRij } from '../lib/componenten.js';
 import { centenNaarInvoer, huidigeMaand, toonEuro, toonMaand, vandaag } from '../lib/geld.js';
 import { valideerTransactie } from '../lib/validatie.js';
-import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, toonLaadFout, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.js';
+import { bevestig, controleerConfiguratie, el, maandKnoppen, metBezigeKnop, toonKop, toonLaadFout, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.js';
 // Toestand van de pagina
 let categorieen = [];
 let rekeningen = [];
@@ -172,6 +172,7 @@ async function start() {
         categorieOpties(filterForm.elements.namedItem('categorie'), categorieen, false, 'Alle', true);
         formulier.elements.namedItem('rekening').replaceChildren(...rekeningen.map((r) => el('option', { tekst: `${r.rekeningnaam} (${r.rekeningtype})`, attrs: { value: String(r.rekening_id) } })));
         filterForm.elements.namedItem('maand').value = huidigeMaand();
+        maandKnoppen(filterForm.elements.namedItem('maand'), false); // smalle kolom: enkel pijlen
         zetFormulierNieuw();
         toonLijst();
         if (rekeningen.length === 0)

@@ -5,6 +5,7 @@
 // getoond en nooit uitgevoerd.
 import { isGeconfigureerd } from './supabase.js';
 import { uitloggen } from './auth.js';
+import { huidigeMaand, volgendeMaand, vorigeMaand } from './geld.js';
 export function el(tag, opties = {}, kinderen = []) {
     const element = document.createElement(tag);
     if (opties.klasse)
@@ -53,7 +54,9 @@ export function toonVeldFouten(formulier, fouten) {
         invoer.setAttribute('aria-invalid', 'true');
         const foutId = `${formulier.id}-${veld}-fout`;
         invoer.setAttribute('aria-describedby', foutId);
-        invoer.insertAdjacentElement('afterend', el('p', { klasse: 'veld-fout', tekst: boodschap, attrs: { id: foutId } }));
+        // Staat het veld samen met knoppen op 1 rij (bv. "Toon" bij een wachtwoord)? Dan de fout onder die rij.
+        const anker = invoer.closest('[data-veldrij]') ?? invoer;
+        anker.insertAdjacentElement('afterend', el('p', { klasse: 'veld-fout', tekst: boodschap, attrs: { id: foutId } }));
         eerste ??= invoer;
     }
     eerste?.focus();
@@ -61,6 +64,55 @@ export function toonVeldFouten(formulier, fouten) {
 export function wisVeldFouten(formulier) {
     formulier.querySelectorAll('.veld-fout').forEach((p) => p.remove());
     formulier.querySelectorAll('[aria-invalid]').forEach((v) => v.removeAttribute('aria-invalid'));
+}
+// ---------- Toegankelijkheid (ook voor senioren) -------------------------------------
+// Zet een veld samen met knoppen op 1 rij. data-veldrij: zo weet toonVeldFouten
+// dat een foutmelding onder de hele rij moet komen.
+function zetOpRij(veld, voor, na) {
+    const rij = el('div', { klasse: 'flex items-center gap-2', attrs: { 'data-veldrij': '' } });
+    veld.replaceWith(rij);
+    veld.classList.add('min-w-0', 'flex-1');
+    rij.append(...voor, veld, ...na);
+}
+// Knop "Toon" naast elk wachtwoordveld: zo zie je wat je typt en vermijd je typfouten.
+export function wachtwoordKnoppen() {
+    document.querySelectorAll('input[type="password"]').forEach((veld) => {
+        const knop = el('button', {
+            klasse: 'knop-secundair shrink-0 min-h-11',
+            tekst: 'Toon',
+            attrs: { type: 'button', 'aria-controls': veld.id, 'aria-pressed': 'false', 'aria-label': 'Toon wachtwoord' },
+        });
+        knop.addEventListener('click', () => {
+            const tonen = veld.type === 'password';
+            veld.type = tonen ? 'text' : 'password';
+            knop.textContent = tonen ? 'Verberg' : 'Toon';
+            knop.setAttribute('aria-pressed', String(tonen));
+            knop.setAttribute('aria-label', tonen ? 'Verberg wachtwoord' : 'Toon wachtwoord');
+        });
+        zetOpRij(veld, [], [knop]);
+    });
+}
+// Knoppen "vorige maand" en "volgende maand" rond een maandveld.
+// Zo hoef je niet met de kleine kalender van de browser te werken.
+// metTekst: toon ook de woorden "Vorige" en "Volgende" (vanaf tabletbreedte).
+export function maandKnoppen(veld, metTekst = true) {
+    const knop = (pijl, woord, label) => {
+        const delen = [el('span', { tekst: pijl, attrs: { 'aria-hidden': 'true' } })];
+        if (metTekst)
+            delen.push(el('span', { klasse: 'hidden sm:inline', tekst: woord, attrs: { 'aria-hidden': 'true' } }));
+        return el('button', { klasse: 'knop-secundair shrink-0 min-h-11 px-3', attrs: { type: 'button', 'aria-label': label, title: label } }, pijl === '←' ? delen : delen.reverse());
+    };
+    const vorige = knop('←', 'Vorige', 'Vorige maand');
+    const volgende = knop('→', 'Volgende', 'Volgende maand');
+    const stap = (nieuw) => {
+        veld.value = nieuw(veld.value || huidigeMaand());
+        // Zelfde gebeurtenissen als wanneer je zelf een maand kiest
+        veld.dispatchEvent(new Event('input', { bubbles: true }));
+        veld.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    vorige.addEventListener('click', () => stap(vorigeMaand));
+    volgende.addEventListener('click', () => stap(volgendeMaand));
+    zetOpRij(veld, [vorige], [volgende]);
 }
 // Waarde van een formulierveld als tekst
 export function veld(formulier, naam) {
@@ -142,7 +194,7 @@ export function toonKop(actief, profiel) {
     ]));
 }
 export function logo(href) {
-    return el('a', { klasse: 'flex items-center gap-3 shrink-0', attrs: { href, 'aria-label': 'Maandbalans — startpagina' } }, [
+    return el('a', { klasse: 'flex min-h-11 items-center gap-3 shrink-0', attrs: { href, 'aria-label': 'Maandbalans — startpagina' } }, [
         el('img', { klasse: 'h-8 w-8 sm:h-9 sm:w-9', attrs: { src: 'img/logo.svg', alt: '', width: '36', height: '36' } }),
         el('span', { klasse: 'font-display text-xl sm:text-2xl tracking-wide uppercase', tekst: 'Maandbalans' }),
     ]);

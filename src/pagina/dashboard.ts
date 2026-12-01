@@ -5,7 +5,7 @@ import { AppFout, haalBudgetten, haalCategorieen, haalRekeningen, haalTransactie
 import { berekenTotalen, budgetStatus, maakOverdracht, OVERDRACHT_IN, teOverdragen, typeVan, uitgavenPerCategorie, verbruikVoorCategorie, zoekPartner } from '../lib/budgetregels.ts';
 import { budgetBlok, legeStaat, transactieRij } from '../lib/componenten.ts';
 import { eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand, vorigeMaand } from '../lib/geld.ts';
-import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, toonLaadFout, toonMelding, zoek } from '../lib/ui.ts';
+import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, maandKnoppen, toonLaadFout, toonMelding, zoek } from '../lib/ui.ts';
 import type { Categorie, Rekening, Transactie } from '../lib/types.ts';
 
 let categorieen: Categorie[] = [];
@@ -178,6 +178,7 @@ async function start(): Promise<void> {
 
     const maandVeld = zoek<HTMLInputElement>('maand');
     maandVeld.value = huidigeMaand();
+    maandKnoppen(maandVeld);
     maandVeld.addEventListener('change', () => {
       if (maandVeld.value) toonMaandOverzicht(maandVeld.value).catch(toonLaadFout);
     });

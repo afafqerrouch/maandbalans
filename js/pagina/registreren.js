@@ -2,8 +2,9 @@
 import { isIngelogd, registreer } from '../lib/auth.js';
 import { AppFout } from '../lib/data.js';
 import { valideerRegistratie } from '../lib/validatie.js';
-import { controleerConfiguratie, metBezigeKnop, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.js';
+import { controleerConfiguratie, metBezigeKnop, toonMelding, toonVeldFouten, veld, wachtwoordKnoppen, wisVeldFouten, zoek } from '../lib/ui.js';
 async function start() {
+    wachtwoordKnoppen();
     if (!controleerConfiguratie())
         return;
     if (await isIngelogd()) {

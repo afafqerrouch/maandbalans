@@ -41,6 +41,12 @@
 }
 
 @layer base {
+  /* Leesbaar voor iedereen, ook voor senioren: de basisletter is 18 px in plaats
+     van 16 px. Alles in rem schaalt mee, zodat de kleinste tekst (text-sm) 16 px is.
+     Zoomt de gebruiker zelf in de browser, dan telt dat er nog bovenop. */
+  html {
+    font-size: 114.3%;
+  }
   body {
     @apply bg-nacht text-wit font-sans antialiased min-h-screen;
   }
@@ -52,19 +58,21 @@
 /* Herbruikbare componenten: één keer gedefinieerd, overal gebruikt */
 @layer components {
   .knop {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 font-semibold text-nacht transition hover:brightness-110 disabled:opacity-60 cursor-pointer;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 font-semibold text-nacht transition hover:brightness-110 disabled:opacity-60 cursor-pointer;
   }
   .knop-secundair {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-rand px-4 py-2 font-medium text-wit transition hover:border-accent hover:text-accent cursor-pointer;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-rand px-4 py-2 font-medium text-wit transition hover:border-accent hover:text-accent cursor-pointer;
   }
+  /* Kleine knoppen: minstens 44 px hoog, zodat ze ook met een trillende hand
+     of op een gsm makkelijk te raken zijn (WCAG 2.5.5). */
   .knop-gevaar {
-    @apply rounded-full px-3 py-1.5 text-sm text-fout transition hover:bg-fout/10 cursor-pointer;
+    @apply inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm text-fout transition hover:bg-fout/10 cursor-pointer;
   }
   .knop-klein {
-    @apply rounded-full px-3 py-1.5 text-sm text-grijs transition hover:text-accent cursor-pointer;
+    @apply inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm text-grijs transition hover:text-accent cursor-pointer;
   }
   .kaart {
-    @apply rounded-2xl border border-rand bg-kaart p-5 sm:p-6;
+    @apply min-w-0 rounded-2xl border border-rand bg-kaart p-5 sm:p-6; /* min-w-0: een lange keuzelijst mag de kaart niet breder dan het scherm maken */
   }
   .label {
     @apply mb-1 block text-sm font-medium text-grijs;
@@ -82,7 +90,7 @@
     @apply font-display text-4xl sm:text-5xl uppercase tracking-wide;
   }
   .nav-link {
-    @apply rounded-full px-4 py-2 text-sm text-grijs transition hover:text-wit;
+    @apply inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm text-grijs transition hover:text-wit;
   }
   .nav-link-actief {
     @apply bg-accent/15 text-accent;

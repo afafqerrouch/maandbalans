@@ -61,6 +61,10 @@ export function laatsteDag(maand) {
     d.setUTCDate(d.getUTCDate() - 1);
     return d.toISOString().slice(0, 10);
 }
+// '2026-12' -> '2027-01'
+export function volgendeMaand(maand) {
+    return eersteDagVolgendeMaand(maand).slice(0, 7);
+}
 // '2026-01' -> '2025-12'
 export function vorigeMaand(maand) {
     const [jaar, m] = maand.split('-').map(Number);

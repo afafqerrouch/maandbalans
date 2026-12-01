@@ -75,6 +75,11 @@ export function laatsteDag(maand: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+// '2026-12' -> '2027-01'
+export function volgendeMaand(maand: string): string {
+  return eersteDagVolgendeMaand(maand).slice(0, 7);
+}
+
 // '2026-01' -> '2025-12'
 export function vorigeMaand(maand: string): string {
   const [jaar, m] = maand.split('-').map(Number);

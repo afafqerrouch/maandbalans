@@ -162,7 +162,8 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 | `03_queries.sql` resultaten vs. verwachting | 11/11 juist | idem |
 | `extra/rls_test_lokaal.sql` gebruikersisolatie | 18/18 PASS | idem, met nagebootste Supabase Auth |
 | Logica (geld, BR-01/02/03/04, validatie) | 55/55 PASS | Node 22 |
-| Browsertest overschot overzetten (knop, annuleren, november € 0, december + € 30, ongedaan maken, 360 px) | 22/22 PASS | Playwright, Chromium |
+| Browsertest overschot overzetten (knop, annuleren, november € 0, december + € 30, ongedaan maken, 360 px) | 25/25 PASS | Playwright, Chromium |
+| Toegankelijkheid senioren: kleinste letter ≥ 16 px, knoppen ≥ 44 px, geen horizontale scroll (8 pagina's × 360/1280 px), toon wachtwoord, vorige/volgende maand | 60/60 PASS | Playwright, Chromium |
 | Responsief: 9 pagina's × 6 breedtes (360–1920 px), Playwright | 54/54 | Chromium |
 | Contactbericht live in Supabase: sturen 201, lezen 401, als ander 401 | geslaagd | echte Supabase |
 | TypeScript strict (tsc) + Tailwind CLI build | geslaagd, 0 fouten | Node 22 |

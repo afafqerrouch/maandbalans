@@ -5,7 +5,7 @@ import { budgetStatus, verbruikVoorCategorie } from '../lib/budgetregels.js';
 import { budgetBlok, categorieOpties, legeStaat } from '../lib/componenten.js';
 import { centenNaarInvoer, eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand, vorigeMaand } from '../lib/geld.js';
 import { valideerBudget } from '../lib/validatie.js';
-import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, toonLaadFout, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.js';
+import { bevestig, controleerConfiguratie, el, maandKnoppen, metBezigeKnop, toonKop, toonLaadFout, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.js';
 let gebruikerId = '';
 let categorieen = [];
 let teWijzigenId = null;
@@ -109,6 +109,7 @@ async function start() {
         categorieen = await haalCategorieen();
         categorieOpties(formulier.elements.namedItem('categorie'), categorieen, true);
         maandVeld.value = huidigeMaand();
+        maandKnoppen(maandVeld);
         zetFormulierNieuw();
         await toonBudgetten();
     }

@@ -1,7 +1,7 @@
 // Loginpagina
 import { isIngelogd, login } from '../lib/auth.ts';
 import { AppFout } from '../lib/data.ts';
-import { controleerConfiguratie, metBezigeKnop, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.ts';
+import { controleerConfiguratie, metBezigeKnop, toonMelding, toonVeldFouten, veld, wachtwoordKnoppen, wisVeldFouten, zoek } from '../lib/ui.ts';
 
 // Waarom kwam de gebruiker hier terecht? (?reden=... in de URL)
 const redenen: Record<string, string> = {
@@ -11,6 +11,7 @@ const redenen: Record<string, string> = {
 };
 
 async function start(): Promise<void> {
+  wachtwoordKnoppen();
   if (!controleerConfiguratie()) return;
   if (await isIngelogd()) {
     location.replace('dashboard.html');

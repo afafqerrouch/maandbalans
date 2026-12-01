@@ -2,9 +2,10 @@
 import { isIngelogd, registreer } from '../lib/auth.ts';
 import { AppFout } from '../lib/data.ts';
 import { valideerRegistratie } from '../lib/validatie.ts';
-import { controleerConfiguratie, metBezigeKnop, toonMelding, toonVeldFouten, veld, wisVeldFouten, zoek } from '../lib/ui.ts';
+import { controleerConfiguratie, metBezigeKnop, toonMelding, toonVeldFouten, veld, wachtwoordKnoppen, wisVeldFouten, zoek } from '../lib/ui.ts';
 
 async function start(): Promise<void> {
+  wachtwoordKnoppen();
   if (!controleerConfiguratie()) return;
   if (await isIngelogd()) {
     location.replace('dashboard.html');
