@@ -1,6 +1,6 @@
 // Onderdelen die op meer dan één pagina terugkomen (minder herhaling, PDF §6.2).
 
-import type { BudgetResultaat, BudgetStatus } from './budgetregels.ts';
+import { isOverdracht, type BudgetResultaat, type BudgetStatus } from './budgetregels.ts';
 import { toonDatum, toonEuro } from './geld.ts';
 import type { Categorie, Transactie } from './types.ts';
 import { el } from './ui.ts';
@@ -72,8 +72,11 @@ export function legeStaat(titel: string, uitleg: string, knop?: HTMLElement): HT
   ]);
 }
 
-// <option>-lijst met categorieën, gegroepeerd per type
-export function categorieOpties(select: HTMLSelectElement, categorieen: Categorie[], enkelUitgaven = false, eersteOptie = 'Kies een categorie'): void {
+// <option>-lijst met categorieën, gegroepeerd per type.
+// De overdracht-categorieën (BR-04) maakt enkel de knop op het dashboard aan,
+// daarom staan ze standaard niet in de lijst (wel in de filter: metOverdracht).
+export function categorieOpties(select: HTMLSelectElement, alleCategorieen: Categorie[], enkelUitgaven = false, eersteOptie = 'Kies een categorie', metOverdracht = false): void {
+  const categorieen = metOverdracht ? alleCategorieen : alleCategorieen.filter((c) => !isOverdracht(c.categorie_code));
   const groepen: [string, Categorie[]][] = [
     ['Uitgaven', categorieen.filter((c) => c.type === 'uitgave')],
     ...(enkelUitgaven ? [] : ([['Inkomsten', categorieen.filter((c) => c.type === 'inkomst')]] as [string, Categorie[]][])),

@@ -4,7 +4,7 @@
 --   psql -U postgres -d budgetplanner -f 02_seed.sql
 --
 -- Inhoud:
---   14 categorieën (2 inkomst, 12 uitgave)
+--   16 categorieën (3 inkomst, 13 uitgave; OVV/OVN = overdracht)
 --   2 gebruikers: Lotte en Ruben (verzonnen namen)
 --   3 rekeningen (Lottes spaarrekening heeft bewust 0 transacties)
 --   2 maanden: oktober en november 2026
@@ -21,6 +21,7 @@ BEGIN;
 INSERT INTO categorie (categorie_code, categorienaam, type) VALUES
     ('SAL', 'Salaris',             'inkomst'),
     ('OVI', 'Overige inkomsten',   'inkomst'),
+    ('OVV', 'Overdracht van vorige maand', 'inkomst'),
     ('HUU', 'Huur',                'uitgave'),
     ('BOO', 'Boodschappen',        'uitgave'),
     ('NUT', 'Energie en water',    'uitgave'),
@@ -32,7 +33,8 @@ INSERT INTO categorie (categorie_code, categorienaam, type) VALUES
     ('TEL', 'Telecom en abonnementen', 'uitgave'),
     ('KIN', 'Kinderen en school',  'uitgave'),
     ('SPA', 'Sparen',              'uitgave'),
-    ('OVU', 'Overige uitgaven',    'uitgave');
+    ('OVU', 'Overige uitgaven',    'uitgave'),
+    ('OVN', 'Overdracht naar volgende maand', 'uitgave');
 
 -- 2. Gebruikers (vaste UUID's zodat de query's en tests ze terugvinden)
 INSERT INTO gebruiker (gebruiker_id, voornaam, achternaam) VALUES

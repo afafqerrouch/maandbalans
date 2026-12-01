@@ -2,8 +2,8 @@
 // zoeken en filteren, en BR-03 (controle bij invoer).
 import { vereisLogin } from '../lib/auth.ts';
 import { downloadTekst, maakCsv } from '../lib/export.ts';
-import { AppFout, haalBudgetten, haalCategorieen, haalRekeningen, haalTransacties, verwijderTransactie, voegTransactieToe, wijzigTransactie } from '../lib/data.ts';
-import { controleerOverschrijding, typeVan } from '../lib/budgetregels.ts';
+import { AppFout, haalBudgetten, haalCategorieen, haalRekeningen, haalTransacties, verwijderTransactie, verwijderTransacties, voegTransactieToe, wijzigTransactie } from '../lib/data.ts';
+import { controleerOverschrijding, isOverdracht, typeVan, zoekPartner } from '../lib/budgetregels.ts';
 import { categorieOpties, legeStaat, transactieRij } from '../lib/componenten.ts';
 import { centenNaarInvoer, huidigeMaand, toonEuro, toonMaand, vandaag } from '../lib/geld.ts';
 import { valideerTransactie } from '../lib/validatie.ts';
@@ -65,10 +65,15 @@ function toonLijst(): void {
 
   ul.replaceChildren(
     ...lijst.map((t) => {
+      const verwijder = el('button', { klasse: 'knop-gevaar', tekst: 'Verwijderen', attrs: { type: 'button', 'aria-label': `Verwijder ${t.omschrijving}` } });
+      // Een overdracht (BR-04) wijzig je niet; verwijderen haalt beide helften weg.
+      if (isOverdracht(t.categorie_code)) {
+        verwijder.addEventListener('click', () => void verwijderOverdracht(t));
+        return transactieRij(t, categorieVan(t.categorie_code), [verwijder]);
+      }
+      verwijder.addEventListener('click', () => void verwijderen(t));
       const wijzig = el('button', { klasse: 'knop-klein', tekst: 'Wijzigen', attrs: { type: 'button', 'aria-label': `Wijzig ${t.omschrijving}` } });
       wijzig.addEventListener('click', () => startWijzigen(t));
-      const verwijder = el('button', { klasse: 'knop-gevaar', tekst: 'Verwijderen', attrs: { type: 'button', 'aria-label': `Verwijder ${t.omschrijving}` } });
-      verwijder.addEventListener('click', () => void verwijderen(t));
       return transactieRij(t, categorieVan(t.categorie_code), [wijzig, verwijder]);
     }),
   );
@@ -154,6 +159,28 @@ async function opslaan(): Promise<void> {
   toonMelding(wasWijziging ? 'Transactie gewijzigd.' : 'Transactie toegevoegd.', 'succes');
 }
 
+// Overdracht ongedaan maken: beide helften samen verwijderen (zie BR-04)
+async function verwijderOverdracht(t: Transactie): Promise<void> {
+  const partner = zoekPartner(t, transacties);
+  const ids = partner ? [t.transactie_id, partner.transactie_id] : [t.transactie_id];
+  const ok = await bevestig(
+    'Overdracht ongedaan maken?',
+    partner
+      ? `Beide delen van deze overdracht van ${toonEuro(t.bedragCenten)} worden verwijderd. Het bedrag gaat terug naar de vorige maand.`
+      : `"${t.omschrijving}" van ${toonEuro(t.bedragCenten)} wordt definitief verwijderd.`,
+    'Verwijderen',
+  );
+  if (!ok) return;
+  try {
+    await verwijderTransacties(ids);
+    transacties = transacties.filter((x) => !ids.includes(x.transactie_id));
+    toonLijst();
+    toonMelding('Overdracht ongedaan gemaakt.', 'succes');
+  } catch (fout) {
+    toonMelding(fout instanceof AppFout ? fout.message : 'Verwijderen is niet gelukt.', 'fout');
+  }
+}
+
 async function verwijderen(t: Transactie): Promise<void> {
   const ok = await bevestig('Transactie verwijderen?', `"${t.omschrijving}" van ${toonEuro(t.bedragCenten)} wordt definitief verwijderd.`, 'Verwijderen');
   if (!ok) return;
@@ -179,7 +206,7 @@ async function start(): Promise<void> {
     [categorieen, rekeningen, transacties, budgetten] = await Promise.all([haalCategorieen(), haalRekeningen(), haalTransacties(), haalBudgetten()]);
 
     categorieOpties(formulier.elements.namedItem('categorie') as HTMLSelectElement, categorieen);
-    categorieOpties(filterForm.elements.namedItem('categorie') as HTMLSelectElement, categorieen, false, 'Alle');
+    categorieOpties(filterForm.elements.namedItem('categorie') as HTMLSelectElement, categorieen, false, 'Alle', true);
     (formulier.elements.namedItem('rekening') as HTMLSelectElement).replaceChildren(
       ...rekeningen.map((r) => el('option', { tekst: `${r.rekeningnaam} (${r.rekeningtype})`, attrs: { value: String(r.rekening_id) } })),
     );

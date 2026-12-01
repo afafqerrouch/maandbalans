@@ -68,6 +68,13 @@ export function eersteDagVolgendeMaand(maand: string): string {
   return nummer === 12 ? `${jaar + 1}-01-01` : `${jaar}-${String(nummer + 1).padStart(2, '0')}-01`;
 }
 
+// '2026-11' -> '2026-11-30' ; '2028-02' -> '2028-02-29' (schrikkeljaar)
+export function laatsteDag(maand: string): string {
+  const d = new Date(`${eersteDagVolgendeMaand(maand)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
 // '2026-01' -> '2025-12'
 export function vorigeMaand(maand: string): string {
   const [jaar, m] = maand.split('-').map(Number);

@@ -63,7 +63,7 @@ Live Server toont enkel de **gebouwde** bestanden in `js/` en `css/`. Wie enkel 
 | Minimum wachtwoordlengte | **8** (zelfde als onze eigen validatie) |
 | Uitgevoerde scripts | `database/01_schema.sql` en `database/05_beveiliging.sql` |
 
-Gecontroleerd: 6 tabellen met RLS aan, 14 categorieën, contactbericht enkel INSERT (live getest: sturen 201, lezen 401).
+Gecontroleerd: 6 tabellen met RLS aan, 16 categorieën (na `07_overdracht.sql`), contactbericht enkel INSERT (live getest: sturen 201, lezen 401).
 
 **Waarom is de publishable key geen probleem?** De sleutel staat in elke browser, dus iedereen kan hem zien. Wat iemand ermee mag doen, bepaalt de database zelf via Row Level Security: elke rij wordt gecontroleerd met `auth.uid()`, zodat je enkel je eigen rijen ziet en wijzigt.
 
@@ -90,7 +90,7 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 | BR-01 | Budgetstatus: < 80 % OK, 80 % tot < 100 % "bijna op", ≥ 100 % overschreden | `src/lib/budgetregels.ts` → `budgetStatus` |
 | BR-02 | Saldo per maand = inkomsten − uitgaven | `berekenTotalen` |
 | BR-03 | Bevestiging vragen vóór een uitgave het budget overschrijdt (exact op het budget komen mag) | `controleerOverschrijding`, gebruikt in `src/pagina/transacties.ts` |
-| BR-04 | Overschot van vorige maanden meenemen: beschikbaar saldo = saldo deze maand + saldo van alle eerdere maanden (berekend, niets verplaatst) | `berekenBeschikbaar`, gebruikt in `src/pagina/dashboard.ts` |
+| BR-04 | Overschot van de vorige maand overzetten met een knop op het dashboard (enkel als de gebruiker wil): 2 transacties OVN/OVV in 1 opdracht; vorige maand → € 0, rekeningsaldo blijft gelijk; ongedaan maken kan | `teOverdragen`, `maakOverdracht`, `zoekPartner`; knop in `src/pagina/dashboard.ts` |
 
 ## 8. Code-overzicht (`src/`)
 
@@ -111,10 +111,11 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 
 | Test | Resultaat |
 | --- | --- |
-| `database/04_tests.sql` — integriteit | 23/23 PASS |
+| `database/04_tests.sql` — integriteit | 24/24 PASS |
 | `database/03_queries.sql` — rapportqueries | 11/11 met verwacht resultaat |
 | `database/extra/rls_test_lokaal.sql` — isolatie lokaal | 18/18 PASS |
-| Logicatests TypeScript | 50/50 PASS |
+| Logicatests TypeScript | 55/55 PASS |
+| Browsertest overschot overzetten | 22/22 PASS |
 | Responsief (Playwright, 9 pagina's × 6 breedtes) | 54/54 |
 | `tsc` + Tailwind-build | 0 fouten |
 | Echte app: registreren + inloggen + dashboard | OK (30 nov, 19:30) |
@@ -141,3 +142,10 @@ Zie `MASTERPROMPT_VOLGENDE_STAPPEN.md`.
 - **Database:** `01_schema.sql` (tabel 6), `02_seed.sql`, `05_beveiliging.sql`, nieuw `06_uitbreiding.sql` (al uitgevoerd in Supabase), tests T19–T23, ISO-14–18, query's Q10–Q11.
 - **Documentatie:** 5 PDF's + volledig dossier bijgewerkt (ERD met 6 tabellen, zelfde notatie als Roast & Co).
 - **Export naar Excel (CSV)** op de pagina Transacties: exporteert precies de gefilterde lijst; puntkomma-scheiding en komma-decimalen voor Belgische Excel; beveiligd tegen CSV-injectie (`src/lib/export.ts`, tests E01–E04).
+
+## 13. Update 1/12/2026 — overschot overzetten (BR-04)
+
+- Dashboard: blok **Overschot overzetten**. Bleef er in de vorige maand iets over, dan kan je het met 1 klik (+ bevestiging) naar de gekozen maand zetten. De vorige maand komt op € 0. Ongedaan maken kan op het dashboard of door de overdracht te verwijderen op de transactiepagina (beide helften gaan samen weg).
+- Database: 2 nieuwe categorieën OVV (inkomst) en OVN (uitgave) via `database/07_overdracht.sql` (ook toegevoegd aan `02_seed.sql` en `05_beveiliging.sql`). Geen nieuwe tabel, het ERD verandert niet.
+- Overdrachten tellen niet mee in "Inkomsten", "Uitgaven" of "Uitgaven per categorie", enkel in het saldo. Je kan ze niet kiezen in het transactie- of budgetformulier.
+

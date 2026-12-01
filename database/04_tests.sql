@@ -254,4 +254,42 @@ BEGIN
     END IF;
 END $$;
 
+-- T24 Overdracht (BR-04): overschot van oktober naar november zetten.
+--     2 transacties in 1 INSERT: oktober wordt 0, november krijgt het bedrag,
+--     het saldo van de rekening blijft gelijk.
+DO $$
+DECLARE
+    rek INTEGER; oktober NUMERIC; nov_voor NUMERIC; nov_na NUMERIC; rek_voor NUMERIC; rek_na NUMERIC;
+BEGIN
+    SELECT r.rekening_id INTO rek FROM rekening r JOIN gebruiker g USING (gebruiker_id)
+    WHERE g.voornaam = 'Lotte' AND r.rekeningnaam = 'Dagelijkse rekening';
+    SELECT COALESCE(SUM(CASE c.type WHEN 'inkomst' THEN t.bedrag ELSE -t.bedrag END), 0) INTO oktober
+    FROM transactie t JOIN categorie c USING (categorie_code)
+    WHERE t.rekening_id = rek AND t.datum >= '2026-10-01' AND t.datum < '2026-11-01';
+    SELECT COALESCE(SUM(CASE c.type WHEN 'inkomst' THEN t.bedrag ELSE -t.bedrag END), 0) INTO nov_voor
+    FROM transactie t JOIN categorie c USING (categorie_code)
+    WHERE t.rekening_id = rek AND t.datum >= '2026-11-01' AND t.datum < '2026-12-01';
+    SELECT COALESCE(SUM(CASE c.type WHEN 'inkomst' THEN t.bedrag ELSE -t.bedrag END), 0) INTO rek_voor
+    FROM transactie t JOIN categorie c USING (categorie_code) WHERE t.rekening_id = rek;
+
+    INSERT INTO transactie (rekening_id, categorie_code, datum, omschrijving, bedrag) VALUES
+        (rek, 'OVN', '2026-10-31', 'Overdracht naar november 2026', oktober),
+        (rek, 'OVV', '2026-11-01', 'Overdracht van oktober 2026',   oktober);
+
+    SELECT COALESCE(SUM(CASE c.type WHEN 'inkomst' THEN t.bedrag ELSE -t.bedrag END), 0) INTO oktober
+    FROM transactie t JOIN categorie c USING (categorie_code)
+    WHERE t.rekening_id = rek AND t.datum >= '2026-10-01' AND t.datum < '2026-11-01';
+    SELECT COALESCE(SUM(CASE c.type WHEN 'inkomst' THEN t.bedrag ELSE -t.bedrag END), 0) INTO nov_na
+    FROM transactie t JOIN categorie c USING (categorie_code)
+    WHERE t.rekening_id = rek AND t.datum >= '2026-11-01' AND t.datum < '2026-12-01';
+    SELECT COALESCE(SUM(CASE c.type WHEN 'inkomst' THEN t.bedrag ELSE -t.bedrag END), 0) INTO rek_na
+    FROM transactie t JOIN categorie c USING (categorie_code) WHERE t.rekening_id = rek;
+
+    IF oktober = 0 AND nov_na > nov_voor AND rek_na = rek_voor THEN
+        RAISE NOTICE 'PASS T24 overdracht: oktober 0, november +%, rekening blijft %', nov_na - nov_voor, rek_na;
+    ELSE
+        RAISE NOTICE 'FAIL T24 overdracht: oktober %, november % -> %, rekening % -> %', oktober, nov_voor, nov_na, rek_voor, rek_na;
+    END IF;
+END $$;
+
 ROLLBACK;

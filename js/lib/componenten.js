@@ -1,4 +1,5 @@
 // Onderdelen die op meer dan één pagina terugkomen (minder herhaling, PDF §6.2).
+import { isOverdracht } from './budgetregels.js';
 import { toonDatum, toonEuro } from './geld.js';
 import { el } from './ui.js';
 const statusTekst = {
@@ -59,8 +60,11 @@ export function legeStaat(titel, uitleg, knop) {
         ...(knop ? [el('div', { klasse: 'mt-4' }, [knop])] : []),
     ]);
 }
-// <option>-lijst met categorieën, gegroepeerd per type
-export function categorieOpties(select, categorieen, enkelUitgaven = false, eersteOptie = 'Kies een categorie') {
+// <option>-lijst met categorieën, gegroepeerd per type.
+// De overdracht-categorieën (BR-04) maakt enkel de knop op het dashboard aan,
+// daarom staan ze standaard niet in de lijst (wel in de filter: metOverdracht).
+export function categorieOpties(select, alleCategorieen, enkelUitgaven = false, eersteOptie = 'Kies een categorie', metOverdracht = false) {
+    const categorieen = metOverdracht ? alleCategorieen : alleCategorieen.filter((c) => !isOverdracht(c.categorie_code));
     const groepen = [
         ['Uitgaven', categorieen.filter((c) => c.type === 'uitgave')],
         ...(enkelUitgaven ? [] : [['Inkomsten', categorieen.filter((c) => c.type === 'inkomst')]]),

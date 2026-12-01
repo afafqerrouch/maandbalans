@@ -1,37 +1,110 @@
 // Dashboard: statistieken van de gekozen maand, berekend uit de opgeslagen
 // gegevens van de ingelogde gebruiker (niets is vast ingetypt).
 import { vereisLogin } from '../lib/auth.js';
-import { haalBudgetten, haalCategorieen, haalTransacties } from '../lib/data.js';
-import { berekenBeschikbaar, berekenTotalen, budgetStatus, typeVan, uitgavenPerCategorie, verbruikVoorCategorie } from '../lib/budgetregels.js';
+import { AppFout, haalBudgetten, haalCategorieen, haalRekeningen, haalTransacties, verwijderTransacties, voegOverdrachtToe } from '../lib/data.js';
+import { berekenTotalen, budgetStatus, maakOverdracht, OVERDRACHT_IN, teOverdragen, typeVan, uitgavenPerCategorie, verbruikVoorCategorie, zoekPartner } from '../lib/budgetregels.js';
 import { budgetBlok, legeStaat, transactieRij } from '../lib/componenten.js';
-import { eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand } from '../lib/geld.js';
-import { controleerConfiguratie, el, toonKop, toonLaadFout, zoek } from '../lib/ui.js';
+import { eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand, vorigeMaand } from '../lib/geld.js';
+import { bevestig, controleerConfiguratie, el, metBezigeKnop, toonKop, toonLaadFout, toonMelding, zoek } from '../lib/ui.js';
 let categorieen = [];
-// Toon een bedrag met + of − ervoor, rood als het negatief is
-function zetBedrag(vak, centen) {
-    vak.textContent = (centen > 0 ? '+ ' : '') + toonEuro(centen);
-    vak.classList.toggle('text-fout', centen < 0);
+let rekeningen = [];
+// ---------- BR-04: overschot van de vorige maand overzetten (knop) ------------------
+function toon(id, zichtbaar, flex = false) {
+    const blok = zoek(id);
+    blok.classList.toggle('hidden', !zichtbaar);
+    if (flex)
+        blok.classList.toggle('flex', zichtbaar);
+}
+function toonOverdracht(maand, dezeMaand, vorige) {
+    const vanMaand = vorigeMaand(maand);
+    // Niet naar een maand in de toekomst overzetten
+    const magOverzetten = maand <= huidigeMaand() && rekeningen.length > 0;
+    const bedrag = magOverzetten ? teOverdragen(vorige, categorieen) : 0;
+    // Al gedaan? Dan zijn er OVV-transacties in deze maand, met hun partner in de vorige maand.
+    const binnen = dezeMaand.filter((t) => t.categorie_code === OVERDRACHT_IN);
+    const paren = binnen.map((t) => [t, zoekPartner(t, vorige)]).filter(([, p]) => p !== undefined);
+    const gedaanCenten = paren.reduce((som, [t]) => som + t.bedragCenten, 0);
+    toon('overdracht', bedrag > 0 || paren.length > 0);
+    toon('overdracht-voorstel', bedrag > 0);
+    toon('overdracht-gedaan', paren.length > 0, true);
+    if (bedrag > 0) {
+        zoek('overdracht-tekst').textContent =
+            `In ${toonMaand(vanMaand)} bleef ${toonEuro(bedrag)} over. Wil je dat naar ${toonMaand(maand)} overzetten? ` +
+                `Dan komt ${toonMaand(vanMaand)} op ${toonEuro(0)}.`;
+        zoek('overdracht-knop').textContent = `Zet ${toonEuro(bedrag)} over naar ${toonMaand(maand)}`;
+        // Rekening kiezen is enkel nodig als je er meer dan 1 hebt
+        const keuze = zoek('overdracht-rekening');
+        keuze.replaceChildren(...rekeningen.map((r) => el('option', { tekst: r.rekeningnaam, attrs: { value: String(r.rekening_id) } })));
+        keuze.value = String((rekeningen.find((r) => r.rekeningtype === 'zicht') ?? rekeningen[0]).rekening_id);
+        toon('overdracht-rekening-label', rekeningen.length > 1);
+        zoek('overdracht-knop').onclick = (e) => void overzetten(e.currentTarget, maand, Number(keuze.value), bedrag);
+    }
+    if (paren.length > 0) {
+        zoek('overdracht-gedaan-tekst').textContent = `${toonEuro(gedaanCenten)} overgezet van ${toonMaand(vanMaand)}.`;
+        const ids = paren.flatMap(([t, p]) => [t.transactie_id, p.transactie_id]);
+        zoek('overdracht-ongedaan').onclick = (e) => void ongedaanMaken(e.currentTarget, maand, ids, gedaanCenten);
+    }
+}
+async function overzetten(knop, maand, rekeningId, centen) {
+    const vanMaand = vorigeMaand(maand);
+    const ok = await bevestig('Overschot overzetten?', `${toonEuro(centen)} gaat van ${toonMaand(vanMaand)} naar ${toonMaand(maand)}. ${toonMaand(vanMaand)} komt dan op ${toonEuro(0)}. Je kan dit later ongedaan maken.`, 'Overzetten');
+    if (!ok)
+        return;
+    let gelukt = false;
+    await metBezigeKnop(knop, async () => {
+        try {
+            await voegOverdrachtToe(maakOverdracht(maand, rekeningId, centen));
+            gelukt = true;
+            toonMelding(`${toonEuro(centen)} overgezet naar ${toonMaand(maand)}.`, 'succes');
+        }
+        catch (fout) {
+            toonMelding(fout instanceof AppFout ? fout.message : 'Overzetten is niet gelukt.', 'fout');
+        }
+    });
+    if (gelukt)
+        await toonMaandOverzicht(maand);
+}
+async function ongedaanMaken(knop, maand, ids, centen) {
+    const vanMaand = vorigeMaand(maand);
+    const ok = await bevestig('Overdracht ongedaan maken?', `${toonEuro(centen)} gaat terug naar ${toonMaand(vanMaand)}. Je andere transacties blijven gewoon staan.`, 'Ongedaan maken');
+    if (!ok)
+        return;
+    let gelukt = false;
+    await metBezigeKnop(knop, async () => {
+        try {
+            await verwijderTransacties(ids);
+            gelukt = true;
+            toonMelding('Overdracht ongedaan gemaakt.', 'succes');
+        }
+        catch (fout) {
+            toonMelding(fout instanceof AppFout ? fout.message : 'Ongedaan maken is niet gelukt.', 'fout');
+        }
+    });
+    if (gelukt)
+        await toonMaandOverzicht(maand);
 }
 async function toonMaandOverzicht(maand) {
     zoek('maand-naam').textContent = toonMaand(maand);
-    const [transacties, eerdereTransacties, budgetten] = await Promise.all([
+    const [transacties, vorige, budgetten] = await Promise.all([
         haalTransacties(eersteDag(maand), eersteDagVolgendeMaand(maand)),
-        haalTransacties(undefined, eersteDag(maand)), // alles vóór deze maand (BR-04)
+        haalTransacties(eersteDag(vorigeMaand(maand)), eersteDag(maand)), // voor de overdracht (BR-04)
         haalBudgetten(eersteDag(maand)),
     ]);
-    // Kaarten: inkomsten en uitgaven van deze maand (BR-02)
+    // Kaarten: inkomsten, uitgaven, saldo (BR-02). Overdrachten tellen enkel in het saldo.
     const totalen = berekenTotalen(transacties, categorieen);
     zoek('kaart-inkomsten').textContent = toonEuro(totalen.inkomstenCenten);
     zoek('kaart-uitgaven').textContent = toonEuro(totalen.uitgavenCenten);
-    // Beschikbaar saldo = saldo deze maand + wat over is van vorige maanden (BR-04)
-    const b = berekenBeschikbaar(eerdereTransacties, transacties, categorieen);
     const saldo = zoek('kaart-saldo');
-    saldo.textContent = toonEuro(b.beschikbaarCenten);
-    saldo.classList.toggle('text-fout', b.beschikbaarCenten < 0);
-    saldo.classList.toggle('text-accent', b.beschikbaarCenten >= 0);
-    zetBedrag(zoek('kaart-maandsaldo'), b.maandSaldoCenten);
-    zetBedrag(zoek('kaart-overgedragen'), b.overgedragenCenten);
-    zoek('saldo-waarschuwing').classList.toggle('hidden', b.maandSaldoCenten >= 0);
+    saldo.textContent = toonEuro(totalen.saldoCenten);
+    saldo.classList.toggle('text-fout', totalen.saldoCenten < 0);
+    saldo.classList.toggle('text-accent', totalen.saldoCenten >= 0);
+    zoek('saldo-waarschuwing').classList.toggle('hidden', totalen.saldoCenten >= 0);
+    toon('saldo-overdracht', totalen.overdrachtInCenten > 0 || totalen.overdrachtUitCenten > 0);
+    toon('rij-overdracht-in', totalen.overdrachtInCenten > 0, true);
+    toon('rij-overdracht-uit', totalen.overdrachtUitCenten > 0, true);
+    zoek('kaart-overdracht-in').textContent = `+ ${toonEuro(totalen.overdrachtInCenten)}`;
+    zoek('kaart-overdracht-uit').textContent = `− ${toonEuro(totalen.overdrachtUitCenten)}`;
+    toonOverdracht(maand, transacties, vorige);
     // Budgetten met status (BR-01)
     const uitgaven = transacties.filter((t) => typeVan(t.categorie_code, categorieen) === 'uitgave');
     const budgetLijst = zoek('budget-lijst');
@@ -69,7 +142,7 @@ async function start() {
     try {
         const { profiel } = await vereisLogin();
         toonKop('dashboard', profiel);
-        categorieen = await haalCategorieen();
+        [categorieen, rekeningen] = await Promise.all([haalCategorieen(), haalRekeningen()]);
         const maandVeld = zoek('maand');
         maandVeld.value = huidigeMaand();
         maandVeld.addEventListener('change', () => {

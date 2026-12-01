@@ -64,6 +64,7 @@ database/
   04_tests.sql            18 integriteitstests (PASS/FAIL)
   05_beveiliging.sql      ENKEL Supabase: categorieën, koppeling met auth, RLS
   06_uitbreiding.sql      ENKEL een bestaand Supabase-project: extra categorieën + tabel contactbericht
+  07_overdracht.sql       ENKEL een bestaand project: categorieën OVV/OVN voor het overzetten van een overschot (BR-04)
   extra/rls_test_lokaal.sql  13 tests: kan gebruiker A de gegevens van B zien?
 ```
 
@@ -104,7 +105,7 @@ psql -U postgres -d budgetplanner -f 04_tests.sql
 psql -U postgres -d budgetplanner -f 03_queries.sql
 ```
 
-Verwacht: `04_tests.sql` toont 23 keer `PASS`. `03_queries.sql` toont 11 resultaten; het verwachte resultaat staat telkens als commentaar onder de query.
+Verwacht: `04_tests.sql` toont 24 keer `PASS`. `03_queries.sql` toont 11 resultaten; het verwachte resultaat staat telkens als commentaar onder de query.
 
 **Beveiliging lokaal testen (aparte database):**
 
@@ -122,7 +123,7 @@ Verwacht: 18 keer `PASS` (ISO-01 tot ISO-18).
 2. **SQL Editor** → plak en voer uit: eerst `database/01_schema.sql`, daarna `database/05_beveiliging.sql`.
 3. **Authentication → Sign In / Providers → Email**: zet *Confirm email* **uit** (de gratis e-maildienst stuurt enkel naar teamleden, 2 mails per uur). Zet de minimale wachtwoordlengte op **8**.
 4. Controleer in **Table Editor** dat bij alle 6 tabellen "RLS enabled" staat.
-   (Bestond het project al vóór 30/11/2026 22:00? Voer dan ook `database/06_uitbreiding.sql` uit.)
+   (Bestond het project al vóór 30/11/2026 22:00? Voer dan ook `database/06_uitbreiding.sql` uit. Bestond het al vóór 1/12/2026? Voer dan ook `database/07_overdracht.sql` uit.)
 5. **Project Settings → API Keys**: kopieer de **Project URL** en de **publishable key** (`sb_publishable_...`).
 
 ### Stap 3 — Supabase koppelen
@@ -147,7 +148,7 @@ Open daarna `index.html` met Live Server en registreer twee testaccounts (bv. `l
 | BR-01 Budgetbewaking | Onder 80 % = binnen budget, 80 % tot onder 100 % = "bijna op", 100 % of meer = overschreden | `budgetStatus()` in `src/lib/budgetregels.ts`; query Q5 |
 | BR-02 Saldo per maand | Saldo = inkomsten − uitgaven; negatief saldo geeft een waarschuwing | `berekenTotalen()`; query Q3 |
 | BR-03 Controle bij invoer | Een uitgave die een budget overschrijdt, vraagt eerst bevestiging met het bedrag erboven. Exact het budget bereiken mag | `controleerOverschrijding()`, gebruikt in `src/pagina/transacties.ts` |
-| BR-04 Overschot meenemen | Wat over is (of tekort) van alle vorige maanden telt mee: beschikbaar saldo = saldo deze maand + saldo van alle maanden ervoor. Er wordt niets verplaatst in de database, het wordt telkens berekend | `berekenBeschikbaar()`, gebruikt in `src/pagina/dashboard.ts` |
+| BR-04 Overschot overzetten | Enkel als de gebruiker op de knop klikt: het overschot (> 0) van de vorige maand gaat naar de gekozen maand. Dat zijn 2 transacties in 1 opdracht op dezelfde rekening: OVN op de laatste dag van de vorige maand (−) en OVV op de 1e dag van deze maand (+). De vorige maand komt op € 0, het rekeningsaldo blijft gelijk. Ongedaan maken verwijdert beide helften. Niet naar een maand in de toekomst | `teOverdragen()`, `maakOverdracht()`, `zoekPartner()` in `src/lib/budgetregels.ts`; knop in `src/pagina/dashboard.ts`; SQL-test T24 |
 
 Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in PostgreSQL als `NUMERIC(10,2)`: zo blijft 0,10 + 0,20 exact 0,30.
 
@@ -155,10 +156,11 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 
 | Testreeks | Resultaat | Waar uitgevoerd |
 | --- | --- | --- |
-| `04_tests.sql` integriteit (NOT NULL, CHECK, UNIQUE, FK, IDENTITY, RESTRICT, SET NULL, NUMERIC) | 23/23 PASS | PostgreSQL 16, Linux-testserver |
+| `04_tests.sql` integriteit (NOT NULL, CHECK, UNIQUE, FK, IDENTITY, RESTRICT, SET NULL, NUMERIC, overdracht) | 24/24 PASS | PostgreSQL 16, Linux-testserver |
 | `03_queries.sql` resultaten vs. verwachting | 11/11 juist | idem |
 | `extra/rls_test_lokaal.sql` gebruikersisolatie | 18/18 PASS | idem, met nagebootste Supabase Auth |
-| Logica (geld, BR-01/02/03/04, validatie) | 50/50 PASS | Node 22 |
+| Logica (geld, BR-01/02/03/04, validatie) | 55/55 PASS | Node 22 |
+| Browsertest overschot overzetten (knop, annuleren, november € 0, december + € 30, ongedaan maken, 360 px) | 22/22 PASS | Playwright, Chromium |
 | Responsief: 9 pagina's × 6 breedtes (360–1920 px), Playwright | 54/54 | Chromium |
 | Contactbericht live in Supabase: sturen 201, lezen 401, als ander 401 | geslaagd | echte Supabase |
 | TypeScript strict (tsc) + Tailwind CLI build | geslaagd, 0 fouten | Node 22 |

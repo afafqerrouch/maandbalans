@@ -21,6 +21,7 @@ BEGIN;
 INSERT INTO categorie (categorie_code, categorienaam, type) VALUES
     ('SAL', 'Salaris',             'inkomst'),
     ('OVI', 'Overige inkomsten',   'inkomst'),
+    ('OVV', 'Overdracht van vorige maand', 'inkomst'),
     ('HUU', 'Huur',                'uitgave'),
     ('BOO', 'Boodschappen',        'uitgave'),
     ('NUT', 'Energie en water',    'uitgave'),
@@ -32,7 +33,8 @@ INSERT INTO categorie (categorie_code, categorienaam, type) VALUES
     ('TEL', 'Telecom en abonnementen', 'uitgave'),
     ('KIN', 'Kinderen en school',  'uitgave'),
     ('SPA', 'Sparen',              'uitgave'),
-    ('OVU', 'Overige uitgaven',    'uitgave');
+    ('OVU', 'Overige uitgaven',    'uitgave'),
+    ('OVN', 'Overdracht naar volgende maand', 'uitgave');
 
 -- 2. Elke GEBRUIKER-rij hoort bij precies 1 account in Supabase Auth.
 --    E-mail en wachtwoord-hash staan in auth.users, niet in onze tabel.

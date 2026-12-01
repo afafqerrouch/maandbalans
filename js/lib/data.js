@@ -151,6 +151,22 @@ export async function verwijderTransactie(id) {
     if (data.length === 0)
         throw new AppFout('Deze transactie werd niet gevonden.');
 }
+// ---------- Overdracht (BR-04) ------------------------------------------------------
+// Beide helften gaan in 1 INSERT naar de database: dat is 1 opdracht,
+// dus ze lukken samen of mislukken samen (nooit maar een halve overdracht).
+export async function voegOverdrachtToe(rijen) {
+    const { error } = await supabase.from('transactie').insert(rijen.map(transactieNaarRij));
+    if (error)
+        throw vertaalFout(error, 'voegOverdrachtToe');
+}
+// Meerdere transacties in 1 opdracht verwijderen (bv. de 2 helften van een overdracht)
+export async function verwijderTransacties(ids) {
+    const { data, error } = await supabase.from('transactie').delete().in('transactie_id', ids).select('transactie_id');
+    if (error)
+        throw vertaalFout(error, 'verwijderTransacties');
+    if (data.length !== ids.length)
+        throw new AppFout('Niet alle transacties werden gevonden. Vernieuw de pagina.');
+}
 // ---------- Budgetten schrijven ---------------------------------------------------
 export async function voegBudgetToe(gebruikerId, b) {
     const { error } = await supabase.from('budget').insert({
