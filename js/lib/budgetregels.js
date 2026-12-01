@@ -18,6 +18,11 @@ export function berekenTotalen(transacties, categorieen) {
     }
     return { inkomstenCenten, uitgavenCenten, saldoCenten: inkomstenCenten - uitgavenCenten };
 }
+export function berekenBeschikbaar(eerdereTransacties, transactiesDezeMaand, categorieen) {
+    const overgedragenCenten = berekenTotalen(eerdereTransacties, categorieen).saldoCenten;
+    const maandSaldoCenten = berekenTotalen(transactiesDezeMaand, categorieen).saldoCenten;
+    return { overgedragenCenten, maandSaldoCenten, beschikbaarCenten: overgedragenCenten + maandSaldoCenten };
+}
 // ---------- BR-01 Budgetbewaking -----------------------------------------------
 export const WAARSCHUWING_VANAF_PROCENT = 80;
 // Status: onder 80 % = ok, 80 % tot onder 100 % = waarschuwing, 100 % of meer = overschreden.

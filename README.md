@@ -44,7 +44,7 @@ src/                      BRONCODE (hier werk je in)
   style.css               Tailwind + designsysteem (kleuren, knoppen, kaarten)
   lib/types.ts            interfaces = tabellen uit de database
   lib/geld.ts             bedragen in centen, datums
-  lib/budgetregels.ts     businessregels BR-01, BR-02, BR-03 (pure functies)
+  lib/budgetregels.ts     businessregels BR-01 t.e.m. BR-04 (pure functies)
   lib/validatie.ts        formuliervalidatie
   lib/supabase.ts         verbinding met Supabase
   lib/auth.ts             registreren, inloggen, uitloggen, beschermde pagina's
@@ -147,6 +147,7 @@ Open daarna `index.html` met Live Server en registreer twee testaccounts (bv. `l
 | BR-01 Budgetbewaking | Onder 80 % = binnen budget, 80 % tot onder 100 % = "bijna op", 100 % of meer = overschreden | `budgetStatus()` in `src/lib/budgetregels.ts`; query Q5 |
 | BR-02 Saldo per maand | Saldo = inkomsten − uitgaven; negatief saldo geeft een waarschuwing | `berekenTotalen()`; query Q3 |
 | BR-03 Controle bij invoer | Een uitgave die een budget overschrijdt, vraagt eerst bevestiging met het bedrag erboven. Exact het budget bereiken mag | `controleerOverschrijding()`, gebruikt in `src/pagina/transacties.ts` |
+| BR-04 Overschot meenemen | Wat over is (of tekort) van alle vorige maanden telt mee: beschikbaar saldo = saldo deze maand + saldo van alle maanden ervoor. Er wordt niets verplaatst in de database, het wordt telkens berekend | `berekenBeschikbaar()`, gebruikt in `src/pagina/dashboard.ts` |
 
 Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in PostgreSQL als `NUMERIC(10,2)`: zo blijft 0,10 + 0,20 exact 0,30.
 
@@ -157,7 +158,7 @@ Bedragen worden in TypeScript als **centen** (gehele getallen) bewaard en in Pos
 | `04_tests.sql` integriteit (NOT NULL, CHECK, UNIQUE, FK, IDENTITY, RESTRICT, SET NULL, NUMERIC) | 23/23 PASS | PostgreSQL 16, Linux-testserver |
 | `03_queries.sql` resultaten vs. verwachting | 11/11 juist | idem |
 | `extra/rls_test_lokaal.sql` gebruikersisolatie | 18/18 PASS | idem, met nagebootste Supabase Auth |
-| Logica (geld, BR-01/02/03, validatie) | 45/45 PASS | Node 22 |
+| Logica (geld, BR-01/02/03/04, validatie) | 50/50 PASS | Node 22 |
 | Responsief: 9 pagina's × 6 breedtes (360–1920 px), Playwright | 54/54 | Chromium |
 | Contactbericht live in Supabase: sturen 201, lezen 401, als ander 401 | geslaagd | echte Supabase |
 | TypeScript strict (tsc) + Tailwind CLI build | geslaagd, 0 fouten | Node 22 |

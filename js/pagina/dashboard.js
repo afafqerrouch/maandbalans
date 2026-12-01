@@ -2,26 +2,36 @@
 // gegevens van de ingelogde gebruiker (niets is vast ingetypt).
 import { vereisLogin } from '../lib/auth.js';
 import { haalBudgetten, haalCategorieen, haalTransacties } from '../lib/data.js';
-import { berekenTotalen, budgetStatus, typeVan, uitgavenPerCategorie, verbruikVoorCategorie } from '../lib/budgetregels.js';
+import { berekenBeschikbaar, berekenTotalen, budgetStatus, typeVan, uitgavenPerCategorie, verbruikVoorCategorie } from '../lib/budgetregels.js';
 import { budgetBlok, legeStaat, transactieRij } from '../lib/componenten.js';
 import { eersteDag, eersteDagVolgendeMaand, huidigeMaand, toonEuro, toonMaand } from '../lib/geld.js';
 import { controleerConfiguratie, el, toonKop, toonLaadFout, zoek } from '../lib/ui.js';
 let categorieen = [];
+// Toon een bedrag met + of − ervoor, rood als het negatief is
+function zetBedrag(vak, centen) {
+    vak.textContent = (centen > 0 ? '+ ' : '') + toonEuro(centen);
+    vak.classList.toggle('text-fout', centen < 0);
+}
 async function toonMaandOverzicht(maand) {
     zoek('maand-naam').textContent = toonMaand(maand);
-    const [transacties, budgetten] = await Promise.all([
+    const [transacties, eerdereTransacties, budgetten] = await Promise.all([
         haalTransacties(eersteDag(maand), eersteDagVolgendeMaand(maand)),
+        haalTransacties(undefined, eersteDag(maand)), // alles vóór deze maand (BR-04)
         haalBudgetten(eersteDag(maand)),
     ]);
-    // Kaarten: inkomsten, uitgaven, saldo (BR-02)
+    // Kaarten: inkomsten en uitgaven van deze maand (BR-02)
     const totalen = berekenTotalen(transacties, categorieen);
     zoek('kaart-inkomsten').textContent = toonEuro(totalen.inkomstenCenten);
     zoek('kaart-uitgaven').textContent = toonEuro(totalen.uitgavenCenten);
+    // Beschikbaar saldo = saldo deze maand + wat over is van vorige maanden (BR-04)
+    const b = berekenBeschikbaar(eerdereTransacties, transacties, categorieen);
     const saldo = zoek('kaart-saldo');
-    saldo.textContent = toonEuro(totalen.saldoCenten);
-    saldo.classList.toggle('text-fout', totalen.saldoCenten < 0);
-    saldo.classList.toggle('text-accent', totalen.saldoCenten >= 0);
-    zoek('saldo-waarschuwing').classList.toggle('hidden', totalen.saldoCenten >= 0);
+    saldo.textContent = toonEuro(b.beschikbaarCenten);
+    saldo.classList.toggle('text-fout', b.beschikbaarCenten < 0);
+    saldo.classList.toggle('text-accent', b.beschikbaarCenten >= 0);
+    zetBedrag(zoek('kaart-maandsaldo'), b.maandSaldoCenten);
+    zetBedrag(zoek('kaart-overgedragen'), b.overgedragenCenten);
+    zoek('saldo-waarschuwing').classList.toggle('hidden', b.maandSaldoCenten >= 0);
     // Budgetten met status (BR-01)
     const uitgaven = transacties.filter((t) => typeVan(t.categorie_code, categorieen) === 'uitgave');
     const budgetLijst = zoek('budget-lijst');

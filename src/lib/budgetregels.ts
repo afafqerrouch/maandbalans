@@ -33,6 +33,28 @@ export function berekenTotalen(transacties: Transactie[], categorieen: Categorie
   return { inkomstenCenten, uitgavenCenten, saldoCenten: inkomstenCenten - uitgavenCenten };
 }
 
+// ---------- BR-04 Overschot meenemen naar de volgende maand -------------------
+// Wat je in vorige maanden overhield (of tekortkwam), telt mee in de huidige maand.
+// We verplaatsen niets in de database: de transacties blijven in hun eigen maand
+// staan. We rekenen het overschot telkens opnieuw uit, zo is het altijd juist,
+// ook als je later nog een transactie van een oude maand wijzigt of wist.
+
+export interface Beschikbaar {
+  overgedragenCenten: number; // saldo van alle maanden vóór deze maand (kan negatief zijn)
+  maandSaldoCenten: number;   // saldo van enkel deze maand (BR-02)
+  beschikbaarCenten: number;  // overgedragen + deze maand
+}
+
+export function berekenBeschikbaar(
+  eerdereTransacties: Transactie[],
+  transactiesDezeMaand: Transactie[],
+  categorieen: Categorie[],
+): Beschikbaar {
+  const overgedragenCenten = berekenTotalen(eerdereTransacties, categorieen).saldoCenten;
+  const maandSaldoCenten = berekenTotalen(transactiesDezeMaand, categorieen).saldoCenten;
+  return { overgedragenCenten, maandSaldoCenten, beschikbaarCenten: overgedragenCenten + maandSaldoCenten };
+}
+
 // ---------- BR-01 Budgetbewaking -----------------------------------------------
 
 export const WAARSCHUWING_VANAF_PROCENT = 80;

@@ -43,9 +43,19 @@
           <div class="mt-4 h-0.5 bg-rand"></div>
         </article>
         <article class="kaart">
-          <h2 class="text-sm uppercase tracking-widest text-grijs">Saldo</h2>
+          <h2 class="text-sm uppercase tracking-widest text-grijs">Beschikbaar saldo</h2>
           <p id="kaart-saldo" class="mt-2 font-display text-4xl tabular-nums text-accent">–</p>
           <div class="mt-4 h-0.5 bg-accent"></div>
+          <dl class="mt-3 space-y-1 text-sm">
+            <div class="flex justify-between gap-3">
+              <dt class="text-grijs">Saldo deze maand</dt>
+              <dd id="kaart-maandsaldo" class="tabular-nums">–</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-grijs">Over van vorige maanden</dt>
+              <dd id="kaart-overgedragen" class="tabular-nums">–</dd>
+            </div>
+          </dl>
           <p id="saldo-waarschuwing" class="mt-3 hidden text-sm text-fout" role="status">Je gaf deze maand meer uit dan je verdiende.</p>
         </article>
       </section>

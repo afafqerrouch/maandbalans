@@ -90,6 +90,7 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 | BR-01 | Budgetstatus: < 80 % OK, 80 % tot < 100 % "bijna op", ≥ 100 % overschreden | `src/lib/budgetregels.ts` → `budgetStatus` |
 | BR-02 | Saldo per maand = inkomsten − uitgaven | `berekenTotalen` |
 | BR-03 | Bevestiging vragen vóór een uitgave het budget overschrijdt (exact op het budget komen mag) | `controleerOverschrijding`, gebruikt in `src/pagina/transacties.ts` |
+| BR-04 | Overschot van vorige maanden meenemen: beschikbaar saldo = saldo deze maand + saldo van alle eerdere maanden (berekend, niets verplaatst) | `berekenBeschikbaar`, gebruikt in `src/pagina/dashboard.ts` |
 
 ## 8. Code-overzicht (`src/`)
 
@@ -101,7 +102,7 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 | `lib/data.ts` | alle databasecalls (CRUD), vertaalt databasefouten naar duidelijke meldingen |
 | `lib/validatie.ts` | controles van formulieren (de database controleert ook nog eens) |
 | `lib/geld.ts` | tekst ↔ centen, euro tonen, datumhulp |
-| `lib/budgetregels.ts` | BR-01, BR-02, BR-03 |
+| `lib/budgetregels.ts` | BR-01, BR-02, BR-03, BR-04 |
 | `lib/ui.ts` | elementen maken met `textContent` (veilig tegen XSS), meldingen, bevestigingsvenster, menubalk |
 | `lib/componenten.ts` | herbruikbare blokken: budgetblok, transactierij, lege staat |
 | `pagina/*.ts` | één script per pagina |
@@ -113,7 +114,7 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 | `database/04_tests.sql` — integriteit | 23/23 PASS |
 | `database/03_queries.sql` — rapportqueries | 11/11 met verwacht resultaat |
 | `database/extra/rls_test_lokaal.sql` — isolatie lokaal | 18/18 PASS |
-| Logicatests TypeScript | 45/45 PASS |
+| Logicatests TypeScript | 50/50 PASS |
 | Responsief (Playwright, 9 pagina's × 6 breedtes) | 54/54 |
 | `tsc` + Tailwind-build | 0 fouten |
 | Echte app: registreren + inloggen + dashboard | OK (30 nov, 19:30) |
