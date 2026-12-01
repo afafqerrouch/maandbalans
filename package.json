@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc && tailwindcss -i src/style.css -o css/style.css --minify",
+    "build": "tsc && tailwindcss -i src/style.css -o css/style.css --minify && node tools/versies.mjs",
     "watch:ts": "tsc --watch",
     "watch:css": "tailwindcss -i src/style.css -o css/style.css --watch"
   },

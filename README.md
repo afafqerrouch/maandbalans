@@ -53,6 +53,7 @@ src/                      BRONCODE (hier werk je in)
   lib/componenten.ts      herbruikbare blokken (budgetbalk, transactierij)
   pagina/*.ts             1 script per pagina
 js/                       GEGENEREERD uit src/*.ts door "npm run build" (niet zelf aanpassen)
+tools/versies.mjs         zet versienummers (?v=) achter JS/CSS in de HTML (tegen oude bestanden in de browsercache)
 js/vendor/supabase.js     lokale kopie van @supabase/supabase-js 2.120.0 (ESM-bundel)
 css/style.css             GEGENEREERD uit src/style.css door "npm run build"
 fonts/                    lettertype Anton (OFL-licentie)
@@ -89,6 +90,7 @@ npm run build
 ```
 
 Dat zet `src/*.ts` om naar `js/*.js` (TypeScript-compiler) en `src/style.css` naar `css/style.css` (Tailwind).
+Daarna zet `tools/versies.mjs` een versienummer (`?v=`) achter elk JS- en CSS-bestand in de HTML-pagina's. Zo laadt de browser na een nieuwe versie nooit een mengeling van oude en nieuwe bestanden. Doe dus altijd `npm run build` vóór je commit.
 Tijdens het werken kan het ook automatisch: `npm run watch:ts` en `npm run watch:css` (in 2 terminals).
 Live Server herlaadt de pagina vanzelf.
 

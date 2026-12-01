@@ -149,3 +149,9 @@ Zie `MASTERPROMPT_VOLGENDE_STAPPEN.md`.
 - Database: 2 nieuwe categorieën OVV (inkomst) en OVN (uitgave) via `database/07_overdracht.sql` (ook toegevoegd aan `02_seed.sql` en `05_beveiliging.sql`). Geen nieuwe tabel, het ERD verandert niet.
 - Overdrachten tellen niet mee in "Inkomsten", "Uitgaven" of "Uitgaven per categorie", enkel in het saldo. Je kan ze niet kiezen in het transactie- of budgetformulier.
 
+## 14. Update 1/12/2026 — lege keuzelijsten na een push (cache)
+
+- Fout: na een push bleef de transactiepagina leeg (geen categorieën, geen rekeningen). Oorzaak: de browser combineerde een nieuw `transacties.js` met een bewaard (gecachet) oud `budgetregels.js` → `does not provide an export named 'isOverdracht'` → de pagina stopte.
+- Oplossing: `npm run build` voert nu ook `tools/versies.mjs` uit. Elk JS- en CSS-bestand krijgt een versie (`?v=` + vingerafdruk van de inhoud) in de import map en in `<script>`/`<link>` van elke pagina. Verandert een bestand, dan verandert zijn versie en haalt de browser het nieuwe bestand.
+- Belangrijk: altijd `npm run build` doen vóór je commit, anders kloppen de versies niet met de bestanden.
+
