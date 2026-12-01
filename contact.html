@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Contact en hulp voor Maandbalans: stel een vraag of meld een probleem." />
     <link rel="icon" type="image/svg+xml" href="img/favicon.svg" />
-    <link rel="stylesheet" href="css/style.css?v=50eb503ddf" />
+    <script>
+      // Gekozen tekstgrootte (knoppen A− / A+) meteen toepassen, vóór de pagina getekend wordt
+      try { const g = Number(localStorage.getItem('maandbalans-tekstgrootte')); if ([112.5, 125, 137.5, 150].includes(g)) document.documentElement.style.fontSize = g + '%'; } catch {}
+    </script>
+    <link rel="stylesheet" href="css/style.css?v=249727b3c4" />
     <script type="importmap">
       {
         "imports": {
@@ -19,7 +23,7 @@
           "./js/lib/geld.js": "./js/lib/geld.js?v=b1e0037ae4",
           "./js/lib/supabase.js": "./js/lib/supabase.js?v=67b38a1af5",
           "./js/lib/types.js": "./js/lib/types.js?v=7b39e2e14a",
-          "./js/lib/ui.js": "./js/lib/ui.js?v=3529532c8a",
+          "./js/lib/ui.js": "./js/lib/ui.js?v=ed9cd04aea",
           "./js/lib/validatie.js": "./js/lib/validatie.js?v=ba34f1aa6a",
           "./js/pagina/budgetten.js": "./js/pagina/budgetten.js?v=39a3122b56",
           "./js/pagina/contact.js": "./js/pagina/contact.js?v=2322d65c7f",
@@ -38,12 +42,13 @@
   </head>
   <body>
     <header id="kop" class="border-b border-rand">
-      <div class="mx-auto max-w-6xl px-4 py-4 flex items-center gap-4">
+      <div class="mx-auto max-w-6xl px-4 py-4 flex flex-wrap items-center gap-x-4 gap-y-3">
         <a href="index.html" class="inline-flex min-h-11 items-center gap-3" aria-label="Maandbalans — startpagina">
           <img src="img/logo.svg" alt="" width="36" height="36" class="h-9 w-9" />
           <span class="font-display text-2xl uppercase tracking-wide">Maandbalans</span>
         </a>
-        <a href="login.html" class="ml-auto knop-secundair text-sm px-3">Inloggen</a>
+        <div data-tekstgrootte class="ml-auto"></div>
+        <a href="login.html" class="knop-secundair text-sm px-3">Inloggen</a>
       </div>
     </header>
 

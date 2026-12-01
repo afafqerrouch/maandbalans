@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Maandbalans: je persoonlijke budgetplanner. Inkomsten, uitgaven en budgetten per maand in één overzicht." />
     <link rel="icon" type="image/svg+xml" href="img/favicon.svg" />
-    <link rel="stylesheet" href="css/style.css?v=50eb503ddf" />
+    <script>
+      // Gekozen tekstgrootte (knoppen A− / A+) meteen toepassen, vóór de pagina getekend wordt
+      try { const g = Number(localStorage.getItem('maandbalans-tekstgrootte')); if ([112.5, 125, 137.5, 150].includes(g)) document.documentElement.style.fontSize = g + '%'; } catch {}
+    </script>
+    <link rel="stylesheet" href="css/style.css?v=249727b3c4" />
     <script type="importmap">
       {
         "imports": {
@@ -19,7 +23,7 @@
           "./js/lib/geld.js": "./js/lib/geld.js?v=b1e0037ae4",
           "./js/lib/supabase.js": "./js/lib/supabase.js?v=67b38a1af5",
           "./js/lib/types.js": "./js/lib/types.js?v=7b39e2e14a",
-          "./js/lib/ui.js": "./js/lib/ui.js?v=3529532c8a",
+          "./js/lib/ui.js": "./js/lib/ui.js?v=ed9cd04aea",
           "./js/lib/validatie.js": "./js/lib/validatie.js?v=ba34f1aa6a",
           "./js/pagina/budgetten.js": "./js/pagina/budgetten.js?v=39a3122b56",
           "./js/pagina/contact.js": "./js/pagina/contact.js?v=2322d65c7f",
@@ -37,12 +41,13 @@
     <script type="module" src="js/pagina/home.js?v=5d8ccfdf01"></script>
   </head>
   <body>
-    <header class="mx-auto max-w-6xl px-4 py-5 flex items-center gap-4">
+    <header class="mx-auto max-w-6xl px-4 py-5 flex flex-wrap items-center gap-x-4 gap-y-3">
       <a href="index.html" class="flex min-h-11 items-center gap-3" aria-label="Maandbalans — startpagina">
         <img src="img/logo.svg" alt="" width="36" height="36" class="h-8 w-8 sm:h-9 sm:w-9" />
         <span class="font-display text-xl sm:text-2xl uppercase tracking-wide">Maandbalans</span>
       </a>
-      <nav class="ml-auto flex items-center gap-2" aria-label="Account" id="account-links">
+      <div data-tekstgrootte class="ml-auto"></div>
+      <nav class="flex items-center gap-2" aria-label="Account" id="account-links">
         <a href="login.html" class="knop-secundair text-sm">Inloggen</a>
         <!-- Op een smal scherm staat "Registreren" al groot in de hero: hier verbergen (geen horizontale scroll) -->
         <a href="registreren.html" class="knop text-sm hidden sm:inline-flex">Registreren</a>

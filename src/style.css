@@ -41,12 +41,9 @@
 }
 
 @layer base {
-  /* Leesbaar voor iedereen, ook voor senioren: de basisletter is 18 px in plaats
-     van 16 px. Alles in rem schaalt mee, zodat de kleinste tekst (text-sm) 16 px is.
-     Zoomt de gebruiker zelf in de browser, dan telt dat er nog bovenop. */
-  html {
-    font-size: 114.3%;
-  }
+  /* Tekstgrootte: standaard 100 % (16 px). Met de knoppen A− / A+ in de bovenbalk
+     kiest elke gebruiker zelf een grotere letter (tot 150 %). Omdat alles in rem
+     staat, schalen tekst, knoppen en afstanden mee. Zie tekstgrootteKnoppen() in ui.ts. */
   body {
     @apply bg-nacht text-wit font-sans antialiased min-h-screen;
   }
@@ -78,7 +75,7 @@
     @apply mb-1 block text-sm font-medium text-grijs;
   }
   .invoer {
-    @apply w-full rounded-xl border border-rand bg-nacht px-3 py-2.5 text-wit placeholder:text-grijs/60 transition focus:border-accent focus:outline-none;
+    @apply min-h-11 w-full rounded-xl border border-rand bg-nacht px-3 py-2.5 text-wit placeholder:text-grijs/60 transition focus:border-accent focus:outline-none;
   }
   .invoer[aria-invalid="true"] {
     @apply border-fout;

@@ -116,7 +116,7 @@ Vijf tabellen, genormaliseerd van 0NV naar 3NV volgens de methode van het Roast 
 | `database/extra/rls_test_lokaal.sql` — isolatie lokaal | 18/18 PASS |
 | Logicatests TypeScript | 55/55 PASS |
 | Browsertest overschot overzetten | 25/25 PASS |
-| Toegankelijkheid senioren | 60/60 PASS |
+| Toegankelijkheid senioren | 145/145 PASS |
 | Responsief (Playwright, 9 pagina's × 6 breedtes) | 54/54 |
 | `tsc` + Tailwind-build | 0 fouten |
 | Echte app: registreren + inloggen + dashboard | OK (30 nov, 19:30) |
@@ -158,9 +158,9 @@ Zie `MASTERPROMPT_VOLGENDE_STAPPEN.md`.
 
 ## 15. Update 1/12/2026 — toegankelijk voor senioren (WCAG)
 
-- **Grotere tekst:** basisletter 18 px (`html { font-size: 114.3% }` in `src/style.css`); de kleinste tekst is nu 16 px (geen `text-xs` meer).
+- **Tekstgrootte zelf kiezen:** knoppen **A− / A+** in de bovenbalk van elke pagina (100 % → 112,5 → 125 → 137,5 → 150 %). Standaard normaal (16 px). De keuze wordt bewaard in de browser (localStorage `maandbalans-tekstgrootte`) en geldt op alle pagina's; een klein script in de `<head>` past ze toe vóór de pagina getekend wordt. Code: `tekstgrootteKnoppen()` in `src/lib/ui.ts`. Geen `text-xs` meer.
 - **Grote klikvlakken:** alle knoppen, menulinks en velden zijn minstens 44 px hoog (WCAG 2.5.5).
 - **Toon wachtwoord:** knop "Toon / Verberg" naast elk wachtwoordveld (inloggen, registreren) — `wachtwoordKnoppen()` in `src/lib/ui.ts`.
 - **Vorige / volgende maand:** pijlknoppen rond het maandveld op dashboard, budgetten en transacties — `maandKnoppen()` in `src/lib/ui.ts`.
-- Getest met `test_senior.py` (Playwright): 8 pagina's × 2 schermbreedtes gemeten (kleinste letter, hoogte van elke knop, geen horizontale scroll) + toon wachtwoord + maandknoppen: 60/60 PASS.
+- Getest met `test_senior.py` (Playwright): 8 pagina's × 2 schermbreedtes × 2 tekstgroottes (100 % en 150 %) gemeten (kleinste letter, hoogte van elke knop, geen horizontale scroll, A−/A+ aanwezig) + A−/A+ (grenzen, onthouden) + toon wachtwoord + maandknoppen: 145/145 PASS.
 

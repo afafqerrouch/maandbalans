@@ -84,10 +84,54 @@ export function wisVeldFouten(formulier: HTMLFormElement): void {
 
 // ---------- Toegankelijkheid (ook voor senioren) -------------------------------------
 
+// Tekstgrootte zelf kiezen: A− en A+ in de bovenbalk van elke pagina.
+// De keuze wordt in de browser bewaard (localStorage) en geldt op alle pagina's.
+// Een klein script in de <head> van elke HTML-pagina zet de grootte al vóór de
+// pagina getekend wordt, zodat de tekst niet eerst klein en dan groot verschijnt.
+const TEKSTGROOTTE_SLEUTEL = 'maandbalans-tekstgrootte';
+const TEKSTGROOTTES = [100, 112.5, 125, 137.5, 150]; // procent; 100 = normaal (16 px)
+
+function bewaardeTekstgrootte(): number {
+  try {
+    const waarde = Number(localStorage.getItem(TEKSTGROOTTE_SLEUTEL));
+    return TEKSTGROOTTES.includes(waarde) ? waarde : 100;
+  } catch {
+    return 100; // localStorage geblokkeerd: gewoon normale grootte
+  }
+}
+
+export function tekstgrootteKnoppen(extraKlasse = ''): HTMLElement {
+  const kleiner = el('button', { klasse: 'knop-secundair min-w-11 px-2 text-sm', tekst: 'A−', attrs: { type: 'button', 'aria-label': 'Tekst kleiner', title: 'Tekst kleiner' } });
+  const groter = el('button', { klasse: 'knop-secundair min-w-11 px-2 text-lg', tekst: 'A+', attrs: { type: 'button', 'aria-label': 'Tekst groter', title: 'Tekst groter' } });
+  let huidig = 100;
+  const zet = (grootte: number) => {
+    huidig = grootte;
+    document.documentElement.style.fontSize = `${grootte}%`;
+    try {
+      localStorage.setItem(TEKSTGROOTTE_SLEUTEL, String(grootte));
+    } catch {
+      // niet bewaren lukt niet: de keuze geldt dan enkel voor deze pagina
+    }
+    const stap = TEKSTGROOTTES.indexOf(grootte);
+    kleiner.disabled = stap === 0;
+    groter.disabled = stap === TEKSTGROOTTES.length - 1;
+  };
+  kleiner.addEventListener('click', () => zet(TEKSTGROOTTES[Math.max(TEKSTGROOTTES.indexOf(huidig) - 1, 0)]));
+  groter.addEventListener('click', () => zet(TEKSTGROOTTES[Math.min(TEKSTGROOTTES.indexOf(huidig) + 1, TEKSTGROOTTES.length - 1)]));
+  zet(bewaardeTekstgrootte());
+  return el('div', { klasse: `flex items-center gap-1 ${extraKlasse}`.trim(), attrs: { role: 'group', 'aria-label': 'Tekstgrootte' } }, [kleiner, groter]);
+}
+
+// Openbare pagina's (start, inloggen, registreren, contact) hebben een vaste bovenbalk
+// in de HTML met een plaatshouder <div data-tekstgrootte>. Die vullen we hier in.
+// (Dit stukje loopt bij het laden van ui.ts; module-scripts lopen pas als de HTML gelezen is.)
+document.querySelectorAll<HTMLElement>('[data-tekstgrootte]').forEach((plek) => plek.replaceWith(tekstgrootteKnoppen(plek.className)));
+
 // Zet een veld samen met knoppen op 1 rij. data-veldrij: zo weet toonVeldFouten
 // dat een foutmelding onder de hele rij moet komen.
 function zetOpRij(veld: HTMLElement, voor: HTMLElement[], na: HTMLElement[]): void {
-  const rij = el('div', { klasse: 'flex items-center gap-2', attrs: { 'data-veldrij': '' } });
+  // flex-wrap: bij een heel grote letter op een smal scherm mag een knop naar de volgende regel
+  const rij = el('div', { klasse: 'flex flex-wrap items-center gap-2', attrs: { 'data-veldrij': '' } });
   veld.replaceWith(rij);
   veld.classList.add('min-w-0', 'flex-1');
   rij.append(...voor, veld, ...na);
@@ -131,6 +175,9 @@ export function maandKnoppen(veld: HTMLInputElement, metTekst = true): void {
   };
   vorige.addEventListener('click', () => stap(vorigeMaand));
   volgende.addEventListener('click', () => stap(volgendeMaand));
+  // Met tekst (dashboard, budgetten): het veld blijft breed genoeg om de maand te lezen.
+  // Is er te weinig plaats (heel grote letter op een gsm), dan schuift een pijl naar de volgende regel.
+  if (metTekst) veld.classList.add('min-w-[11em]');
   zetOpRij(veld, [vorige], [volgende]);
 }
 
@@ -223,8 +270,9 @@ export function toonKop(actief: Pagina, profiel: Gebruiker): void {
     el('div', { klasse: 'mx-auto max-w-6xl px-4 py-4 flex flex-wrap items-center gap-x-4 gap-y-3' }, [
       logo('dashboard.html'),
       el('div', { klasse: 'order-last basis-full lg:order-none lg:basis-auto lg:ml-6' }, [nav]),
-      el('div', { klasse: 'ml-auto flex items-center gap-2' }, [
+      el('div', { klasse: 'ml-auto flex flex-wrap items-center justify-end gap-2' }, [
         el('span', { klasse: 'hidden sm:inline text-sm text-grijs mr-1', tekst: `Hallo, ${profiel.voornaam}` }),
+        tekstgrootteKnoppen(),
         menuKnop,
         uitlogKnop,
       ]),
